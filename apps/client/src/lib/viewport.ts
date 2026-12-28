@@ -38,6 +38,8 @@ const update = () => {
 export function watchViewport(): void {
   document.body.append(probe);
   update();
+  // The probe covers the page, so it notices a new size in the same moment as the page. Browsers report it later.
+  new ResizeObserver(update).observe(probe);
   window.addEventListener('resize', update);
   window.addEventListener('orientationchange', () => {
     update();

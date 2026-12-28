@@ -23,7 +23,7 @@ async function onEvery(p: Player, sizes: Size[], look: () => Promise<string[]>):
   for (const size of sizes) {
     const [width, height] = SIZES[size];
     await p.page.setViewportSize({ width, height });
-    await p.page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height] as const);
+    await p.page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h && document.documentElement.clientWidth === w, [width, height] as const);
     // One frame for the new layout, one for the pictures drawn into it.
     await p.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const problems = await look();
@@ -272,6 +272,24 @@ test.describe('every window fits', () => {
     await settled(p);
     expect(await onEvery(p, ALL, () => audit(p.page))).toEqual({});
   });
+});
+
+test('the table follows a new size even when the browser does not report it', async ({ enter }) => {
+  const p = await enter('בודק', { prefs: solo(5, 'expanded') });
+  await p.page.addInitScript(() => {
+    for (const news of ['resize', 'orientationchange']) window.addEventListener(news, (e) => e.stopImmediatePropagation(), true);
+  });
+  await p.page.reload();
+  await p.page.locator('.home-main .big').click();
+  await p.calm();
+  await p.server.prepare(p, { moment: 'main', from: 30 });
+  expect(await onEvery(p, ALL, () => audit(p.page))).toEqual({});
+  // The picture of a phone being turned comes and goes the same way.
+  await p.page.setViewportSize({ width: 390, height: 844 });
+  await expect(p.page.locator('.rotate')).toBeVisible();
+  await p.page.setViewportSize({ width: 844, height: 390 });
+  await expect(p.page.locator('.rotate')).toHaveCount(0);
+  await expect(p.table).toBeVisible();
 });
 
 test('a phone held upright asks to be turned', async ({ enter }) => {
