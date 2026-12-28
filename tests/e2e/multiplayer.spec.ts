@@ -277,12 +277,13 @@ test.describe('at the table', () => {
     await curious.page.reload();
     await curious.calm();
     await owner.server.prepare(owner, { moment: 'main', from: 6, hand: ['steal-ingredient', 'shutdown', 'happy-customer'] });
-    const { state } = await owner.server.truth(code);
+    const { state, gameId } = await owner.server.truth(code);
     const me = state.players.find((p) => p.id !== undefined && p.hand.length === 3)!;
     await expect(curious.at(`${me.id}/cards`).locator('.count')).toHaveText('3');
     expect(heard.join().length).toBeGreaterThan(5000);
-    // The rules list all cards that exist; what is asked here is whether anything says who holds which.
-    const updates = heard.filter((h) => h.includes('"view"')).map((h) => h.slice(h.indexOf('"view"'), h.indexOf('"clock"') > 0 ? h.indexOf('"clock"') : undefined));
+    // The rules list all cards that exist; what is asked here is whether anything says who holds which. Only what was said
+    // about this game counts: the one before it was dealt differently and may have shown one of these cards openly.
+    const updates = heard.filter((h) => h.includes(gameId) && h.includes('"view"')).map((h) => h.slice(h.indexOf('"view"'), h.indexOf('"clock"') > 0 ? h.indexOf('"clock"') : undefined));
     expect(updates.length).toBeGreaterThan(0);
     for (const secret of [...me.hand, ...state.customers.deck.slice(-3), ...state.actions.deck.slice(-3)]) for (const text of updates) expect(text).not.toContain(`"${secret}"`);
     expect(await curious.page.content()).not.toContain(me.hand[0]!);
