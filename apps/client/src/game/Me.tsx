@@ -7,7 +7,7 @@ import { Button, Face } from '../ui/kit.tsx';
 import { act } from './act.ts';
 import { pressPrimary, primaryOf, tapIngredient, wantOrder } from './controls.ts';
 import type { Scaled } from './layout.ts';
-import { Cell, Count, customerFrom, inBox, needOf, Order, seedOf, useRules, useView } from './parts.tsx';
+import { Cell, Count, customerFrom, inBox, needOf, Order, seedOf, useBusy, useRules, useView } from './parts.tsx';
 import { openPanel, useTable, who } from './store.ts';
 import { Timer } from './Timer.tsx';
 
@@ -70,6 +70,7 @@ function Board() {
   const rules = useRules();
   const view = useView();
   const serving = useTable((s) => s.serving);
+  const busy = useBusy();
   const draft = view.legal.yourTurn ? view.draft : null;
   const customer = customerFrom(rules, draft?.customer);
   return (
@@ -78,8 +79,8 @@ function Board() {
       {customer && <Pizza key={customer.id} toppings={customer.toppings} placed={draft!.placed} baked={serving !== null} seed={seedOf(customer)} animate />}
       {draft && !serving && (
         <div className="board-tools">
-          <Button icon="undo" aria-label={t.game.undo} title={t.game.undo} disabled={!draft.placed.length} onClick={() => void act({ type: 'undo' })} />
-          <Button icon="close" aria-label={t.game.clear} title={t.game.clear} onClick={() => void act({ type: 'clear' })} />
+          <Button icon="undo" aria-label={t.game.undo} title={t.game.undo} disabled={!draft.placed.length || busy} onClick={() => void act({ type: 'undo' })} />
+          <Button icon="close" aria-label={t.game.clear} title={t.game.clear} disabled={busy} onClick={() => void act({ type: 'clear' })} />
         </div>
       )}
       {draft && !draft.placed.length && <span className="board-hint">{t.game.next(t.ingredients.dough)}</span>}
@@ -127,7 +128,7 @@ function ShelfCell({ id }: { id: IngredientId }) {
     board?.classList.remove('drop');
     const r = board?.getBoundingClientRect();
     const slack = 24;
-    if (dropped && r && e.clientX > r.left - slack && e.clientX < r.right + slack && e.clientY > r.top - slack && e.clientY < r.bottom + slack) void tapIngredient(id);
+    if (dropped && r && e.clientX > r.left - slack && e.clientX < r.right + slack && e.clientY > r.top - slack && e.clientY < r.bottom + slack) tapIngredient(id);
   };
   return (
     <button
@@ -139,7 +140,7 @@ function ShelfCell({ id }: { id: IngredientId }) {
       onPointerCancel={(e) => end(e, false)}
       onClick={() => {
         // The click that follows a drag is not a tap.
-        if (!dragged.current) void tapIngredient(id);
+        if (!dragged.current) tapIngredient(id);
         dragged.current = false;
       }}
     >
@@ -152,7 +153,7 @@ function Controls() {
   const t = useWords();
   const rules = useRules();
   const view = useView();
-  const waiting = useTable((s) => s.waiting);
+  const waiting = useBusy();
   const { legal } = view;
   const primary = primaryOf(view);
   const label = {

@@ -212,6 +212,8 @@ main:focus-visible {
 }
 .btn:disabled {
   filter: grayscale(0.85) opacity(0.62);
+  /* Most waits for the server are over before the button would turn grey, so it does not flicker. */
+  transition-delay: 0ms, 220ms, 0ms;
 }
 .btn.glow:not(:disabled)::before {
   content: '';

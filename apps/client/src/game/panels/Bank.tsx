@@ -6,7 +6,7 @@ import { art } from '../../lib/art.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Button, Modal, Times } from '../../ui/kit.tsx';
 import { act } from '../act.ts';
-import { useRules, useView } from '../parts.tsx';
+import { useBusy, useRules, useView } from '../parts.tsx';
 import { openPanel } from '../store.ts';
 
 /** Identical ingredients for one of the player's choice. Only what is really possible can be chosen. */
@@ -14,6 +14,7 @@ export function Bank() {
   const t = useWords();
   const rules = useRules();
   const view = useView();
+  const busy = useBusy();
   const me = view.players.find((p) => p.id === view.you)!;
   const possible = view.legal.exchange;
   const { missing } = view.legal.orders.personal;
@@ -60,7 +61,7 @@ export function Bank() {
             </span>
             <Icon name="next" />
             <span className="deal-side">{get ? <img src={art.ingredient(get)} alt="" draggable={false} /> : <b>?</b>}</span>
-            <Button tone="green" disabled={!get} glow={Boolean(get)} onClick={() => get && void act({ type: 'exchange', give, get }).then((ok) => ok && openPanel(null))}>
+            <Button tone="green" disabled={!get || busy} glow={Boolean(get) && !busy} onClick={() => get && void act({ type: 'exchange', give, get }).then((ok) => ok && openPanel(null))}>
               {t.exchange.confirm}
             </Button>
           </footer>

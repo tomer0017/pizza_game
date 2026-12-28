@@ -27,7 +27,7 @@ export function Coach() {
   const [spot, setSpot] = useState<{ left: number; top: number; tip: number; above: boolean } | null>(null);
   const shown = useRef<HintId | null>(null);
 
-  // A hint has done its work when it was visible and the player has moved on.
+  // A hint has done its work when it was visible for a moment, or when the player acted on it at once.
   useEffect(() => {
     if (!hint) return;
     const timer = setTimeout(() => (shown.current = hint.id), 600);
@@ -35,10 +35,9 @@ export function Coach() {
     return () => {
       clearTimeout(timer);
       clearTimeout(reading);
-      if (shown.current === hint.id) {
-        shown.current = null;
-        if (!hint.reading) finish(hint.id);
-      }
+      const seen = shown.current === hint.id || useTable.getState().waiting;
+      shown.current = null;
+      if (seen && !hint.reading) finish(hint.id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);

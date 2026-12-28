@@ -6,7 +6,7 @@ import { setPrefs, usePrefs, useReducedMotion } from '../../lib/prefs.ts';
 import { leaveRoom, useRooms } from '../../lib/rooms.ts';
 import { Button, Face, Modal, Switch } from '../../ui/kit.tsx';
 import { act } from '../act.ts';
-import { Cell, customerFrom, needOf, NumberToken, Order, useRules, useView } from '../parts.tsx';
+import { Cell, customerFrom, needOf, NumberToken, Order, useBusy, useRules, useView } from '../parts.tsx';
 import { Purse } from '../Seat.tsx';
 import { nameOf, openPanel } from '../store.ts';
 
@@ -15,15 +15,16 @@ export function Seven() {
   const t = useWords();
   const rules = useRules();
   const view = useView();
+  const busy = useBusy();
   return (
     <Modal title={t.game.seven} className="seven">
       <div className="picks">
-        <button type="button" className="pick-item coin-pick" disabled={view.bank.coins < 1} onClick={() => void act({ type: 'seven', take: 'coins' })}>
+        <button type="button" className="pick-item coin-pick" disabled={busy || view.bank.coins < 1} onClick={() => void act({ type: 'seven', take: 'coins' })}>
           <img src={art.prop('coin')} alt="" draggable={false} />
           <span>{t.game.oneCoin}</span>
         </button>
         {rules.ingredients.map(({ id }) => (
-          <button key={id} type="button" className={`pick-item ${view.legal.orders.personal.missing.includes(id) ? 'wanted' : ''}`} disabled={(view.bank.stock[id] ?? 0) < 1} onClick={() => void act({ type: 'seven', take: id })}>
+          <button key={id} type="button" className={`pick-item ${view.legal.orders.personal.missing.includes(id) ? 'wanted' : ''}`} disabled={busy || (view.bank.stock[id] ?? 0) < 1} onClick={() => void act({ type: 'seven', take: id })}>
             <img src={art.ingredient(id)} alt="" draggable={false} />
             <span>{t.ingredients[id]}</span>
           </button>
@@ -38,6 +39,7 @@ export function Choice() {
   const t = useWords();
   const rules = useRules();
   const { choice, players, you } = useView();
+  const busy = useBusy();
   if (!choice) return null;
   const me = players.find((p) => p.id === you)!;
   const side = (id: string | null) => {
@@ -46,7 +48,7 @@ export function Choice() {
   };
   return (
     <Modal title={choice.kind === 'number' ? t.game.keepNumber : t.game.keepCustomer} className="choose">
-      <button type="button" className="choose-side" onClick={() => void act({ type: 'choose', keep: false })}>
+      <button type="button" className="choose-side" disabled={busy} onClick={() => void act({ type: 'choose', keep: false })}>
         <h3>{t.game.now}</h3>
         {choice.kind === 'number' ? (
           <span className="choose-number">
@@ -60,7 +62,7 @@ export function Choice() {
           <span className="btn-text">{t.game.decline}</span>
         </span>
       </button>
-      <button type="button" className="choose-side new" onClick={() => void act({ type: 'choose', keep: true })}>
+      <button type="button" className="choose-side new" disabled={busy} onClick={() => void act({ type: 'choose', keep: true })}>
         <h3>{t.game.offered}</h3>
         {choice.kind === 'number' ? (
           <span className="choose-number">
@@ -83,6 +85,7 @@ export function Orders() {
   const t = useWords();
   const rules = useRules();
   const view = useView();
+  const busy = useBusy();
   const me = view.players.find((p) => p.id === view.you)!;
   return (
     <Modal title={t.game.make} className="choose" onClose={() => openPanel(null)}>
@@ -90,7 +93,7 @@ export function Orders() {
         const customer = customerFrom(rules, target === 'personal' ? me.order : view.central);
         return (
           customer && (
-            <button key={target} type="button" className="choose-side" onClick={() => void act({ type: 'prepare', target }).then((ok) => ok && openPanel(null))}>
+            <button key={target} type="button" className="choose-side" disabled={busy} onClick={() => void act({ type: 'prepare', target }).then((ok) => ok && openPanel(null))}>
               <h3>{target === 'personal' ? t.game.mine : t.game.central}</h3>
               <Order customer={customer} missing={[]} />
               <span className="btn btn-green">

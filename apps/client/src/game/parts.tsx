@@ -15,6 +15,8 @@ export const inBox = (box: Scaled): CSSProperties => ({ left: box.x, top: box.y,
 
 export const useRules = (): Ruleset => useTable((s) => s.rules!);
 export const useView = (): GameView => useTable((s) => s.view!);
+/** The last move is still on its way to the table. Buttons that send another one wait for it, so no tap gets lost. */
+export const useBusy = (): boolean => useTable((s) => s.waiting);
 
 export const customerFrom = (rules: Ruleset, id: string | null | undefined): CustomerCard | null => (id ? customerOf(rules, id) : null);
 export const seedOf = (customer: CustomerCard): number => hash(customer.id);

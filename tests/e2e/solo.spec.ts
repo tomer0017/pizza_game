@@ -103,6 +103,19 @@ test.describe('a turn', () => {
     await expect(p.at(`${id}/coins`).locator('.count')).toHaveText(String(after.coins));
   });
 
+  test('quick taps on the shelf are not lost, and a double tap counts once', async ({ enter }) => {
+    const p = await enter('זריזה');
+    await p.playNow();
+    await p.server.prepare(p, { moment: 'bake' });
+    const [id, code] = [await p.id(), await p.code()];
+    await p.primary.click();
+    await expect(p.page.locator('.board-hint')).toBeVisible();
+    const taps = ['dough', 'dough', 'sauce', 'sauce', 'cheese'];
+    await p.page.evaluate(({ id, taps }) => taps.forEach((i) => document.querySelector<HTMLElement>(`[data-at="${id}/stock/${i}"]`)!.closest('button')!.click()), { id, taps });
+    await expect.poll(async () => (await p.server.truth(code)).state.draft?.placed).toEqual(['dough', 'sauce', 'cheese']);
+    await expect(p.page.locator('.toast')).toHaveCount(0);
+  });
+
   test('after a seven the player takes one thing', async ({ enter }) => {
     const p = await enter('בר מזל');
     await p.playNow();

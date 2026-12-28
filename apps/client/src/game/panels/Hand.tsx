@@ -5,7 +5,7 @@ import { art } from '../../lib/art.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Button, Face, Modal, Times } from '../../ui/kit.tsx';
 import { act } from '../act.ts';
-import { cardFrom, CardFront, NumberToken, useRules, useView } from '../parts.tsx';
+import { cardFrom, CardFront, NumberToken, useBusy, useRules, useView } from '../parts.tsx';
 import { nameOf, openPanel } from '../store.ts';
 
 const numbersOf = (p: PlayerPublic): NumberRef[] => Object.entries(p.suppliers).flatMap(([ingredient, list]) => list.map((number) => ({ ingredient: ingredient as NumberRef['ingredient'], number })));
@@ -15,6 +15,7 @@ export function Hand() {
   const t = useWords();
   const rules = useRules();
   const view = useView();
+  const busy = useBusy();
   const [card, setCard] = useState<string | null>(null);
   const [picks, setPicks] = useState<CardPicks>({});
   const legal = card ? view.legal.cards[card] : undefined;
@@ -84,7 +85,7 @@ export function Hand() {
               </div>
             </>
           ) : (
-            <Button tone="green" glow onClick={() => void playCard()}>
+            <Button tone="green" glow={!busy} disabled={busy} onClick={() => void playCard()}>
               {t.hand.play}
             </Button>
           )}

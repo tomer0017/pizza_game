@@ -71,8 +71,34 @@ export function wantOrder(target: OrderTarget): void {
   else toast(errorText(blocked!));
 }
 
-/** A tap on the shelf puts an ingredient on the pizza, and starts the only possible pizza if there is none yet. */
-export async function tapIngredient(id: IngredientId): Promise<void> {
+/** Resolves as soon as the table shows the last move. */
+const settled = () =>
+  new Promise<void>((resolve) => {
+    if (!useTable.getState().waiting) return resolve();
+    const stop = useTable.subscribe((s) => {
+      if (s.waiting) return;
+      stop();
+      resolve();
+    });
+  });
+
+let line: Promise<unknown> = Promise.resolve();
+const inLine = new Set<IngredientId>();
+
+/**
+ * A tap on the shelf puts an ingredient on the pizza. Quick hands are welcome: a tap that comes while the last
+ * ingredient is still in the air waits until it has landed. The second half of a double tap does not count.
+ */
+export function tapIngredient(id: IngredientId): void {
+  if (inLine.has(id)) return;
+  inLine.add(id);
+  line = line
+    .then(settled)
+    .then(() => putOn(id))
+    .finally(() => inLine.delete(id));
+}
+
+async function putOn(id: IngredientId): Promise<void> {
   const { view } = useTable.getState();
   if (!view?.legal.yourTurn) return;
   if (view.legal.add.includes(id)) return void (await act({ type: 'add', ingredient: id }));

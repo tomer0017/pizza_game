@@ -6,7 +6,7 @@ import { art } from '../../lib/art.ts';
 import { Button, Face, Modal, Times } from '../../ui/kit.tsx';
 import { act } from '../act.ts';
 import { rivalsOf } from '../layout.ts';
-import { useRules, useView } from '../parts.tsx';
+import { useBusy, useRules, useView } from '../parts.tsx';
 import { nameOf, openPanel, useTable } from '../store.ts';
 import { useSecondsLeft } from '../Timer.tsx';
 
@@ -76,6 +76,7 @@ export function Trade({ partner }: { partner: string | undefined }) {
   const [get, setGet] = useState<Stock>({});
   const ends = useTable((s) => s.tradeEndsAt);
   const seconds = useSecondsLeft(trade ? ends : null);
+  const busy = useBusy();
 
   if (trade && !countering) {
     const other = view.players.find((p) => p.id === (trade.from === me.id ? trade.to : trade.from))!;
@@ -90,7 +91,7 @@ export function Trade({ partner }: { partner: string | undefined }) {
         <footer>
           {asked ? (
             <>
-              <Button tone="green" icon="check" glow onClick={() => void act({ type: 'answer', accept: true })}>
+              <Button tone="green" icon="check" glow={!busy} disabled={busy} onClick={() => void act({ type: 'answer', accept: true })}>
                 {t.trade.accept}
               </Button>
               {legal.trade.counter && (
@@ -105,13 +106,13 @@ export function Trade({ partner }: { partner: string | undefined }) {
                   {t.trade.counter}
                 </Button>
               )}
-              <Button tone="red" icon="close" onClick={() => void act({ type: 'answer', accept: false })}>
+              <Button tone="red" icon="close" disabled={busy} onClick={() => void act({ type: 'answer', accept: false })}>
                 {t.trade.reject}
               </Button>
             </>
           ) : (
             legal.trade.cancel && (
-              <Button icon="undo" onClick={() => void act({ type: 'cancel-trade' })}>
+              <Button icon="undo" disabled={busy} onClick={() => void act({ type: 'cancel-trade' })}>
                 {t.trade.withdraw}
               </Button>
             )
@@ -154,7 +155,7 @@ export function Trade({ partner }: { partner: string | undefined }) {
       <Shelf title={t.trade.get(nameOf(rival))} player={rival} chosen={get} other={give} onChange={setGet} />
       <footer>
         {blocked && <p className="why">{errorText(blocked)}</p>}
-        <Button tone="green" icon="trade" disabled={!ready || blocked !== null} glow={ready && !blocked} onClick={() => void send()}>
+        <Button tone="green" icon="trade" disabled={!ready || blocked !== null || busy} glow={ready && !blocked && !busy} onClick={() => void send()}>
           {t.trade.send}
         </Button>
       </footer>

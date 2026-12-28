@@ -114,7 +114,7 @@ export function layoutTable(v: Pick<Viewport, 'width' | 'height' | 'top' | 'righ
   const midW = zone.w - 2 * midX;
   if (rivals === 3) {
     // One on each side and one across the table.
-    const top = zone.h * (shape === 'wide' ? 0.47 : 0.4);
+    const top = zone.h * (shape === 'wide' ? 0.5 : 0.4);
     const sideTop = shape === 'wide' ? 0 : zone.h * 0.16;
     const narrow = zone.w * { wide: 0.315, standard: 0.31, tall: 0.31 }[shape];
     seats.push(seat(column(0, narrow, sideTop, zone.h - sideTop)));

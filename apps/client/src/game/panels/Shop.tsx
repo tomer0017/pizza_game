@@ -6,7 +6,7 @@ import { art } from '../../lib/art.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Button, Coin, Modal } from '../../ui/kit.tsx';
 import { act } from '../act.ts';
-import { NumberToken, useRules, useView } from '../parts.tsx';
+import { NumberToken, useBusy, useRules, useView } from '../parts.tsx';
 import { openPanel } from '../store.ts';
 
 type Item = IngredientId | 'card';
@@ -27,6 +27,7 @@ export function Shop() {
   const t = useWords();
   const rules = useRules();
   const view = useView();
+  const busy = useBusy();
   const { shop } = view.legal;
   const me = view.players.find((p) => p.id === view.you)!;
   const [item, setItem] = useState<Item>(() => suggestion(view));
@@ -97,7 +98,7 @@ export function Shop() {
             <Icon name="block" /> {errorText(blocked)}
           </p>
         )}
-        <Button tone="green" className="wide" disabled={blocked !== null} glow={!blocked} onClick={() => void buy()}>
+        <Button tone="green" className="wide" disabled={blocked !== null || busy} glow={!blocked && !busy} onClick={() => void buy()}>
           {t.shop.buy} <Coin n={price} />
         </Button>
         <small className="note">{t.shop.temporary}</small>
