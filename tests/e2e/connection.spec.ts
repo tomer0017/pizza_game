@@ -1,9 +1,6 @@
-import { expect, expectSameTable, GameServer, gather, test, type Player } from './fixtures.ts';
+import { activeOf, expect, expectSameTable, GameServer, gather, test, type Player } from './fixtures.ts';
 
 const CUT = /WebSocket|ERR_|Failed to load resource|fetch/;
-const activeOf = async (players: Player[]): Promise<Player> => {
-  for (;;) for (const p of players) if (await p.isMyTurn()) return p;
-};
 
 test.describe('losing the connection', () => {
   test('for a moment: the others see it, and the table is right again afterwards', async ({ enter }) => {

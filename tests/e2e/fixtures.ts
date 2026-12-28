@@ -250,6 +250,21 @@ export class Player {
   isMyTurn = () => this.primary.evaluate((n) => n.closest('.controls')!.getAttribute('data-kind') !== 'wait');
 }
 
+/**
+ * Whose turn it is, once their screen says so as well. The server is asked first: a screen may still be showing the end
+ * of the turn before. While it is the turn of a computer player, this waits.
+ */
+export async function activeOf(players: Player[]): Promise<Player> {
+  const [first] = players as [Player, ...Player[]];
+  const code = await first.code();
+  for (;;) {
+    const { state } = await first.server.truth(code);
+    const id = state.players[state.turn.player]!.id;
+    for (const p of players) if ((await p.id()) === id && (await p.isMyTurn())) return p;
+    await first.page.waitForTimeout(40);
+  }
+}
+
 /** Every screen shows exactly what the server knows, as far as it may be known. */
 export async function expectSameTable(server: GameServer, code: string, players: Player[]): Promise<void> {
   await expect

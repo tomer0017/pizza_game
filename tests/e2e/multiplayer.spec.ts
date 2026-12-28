@@ -1,9 +1,6 @@
 import { webkit } from '@playwright/test';
-import { expect, expectSameTable, gather, test, type Player } from './fixtures.ts';
+import { activeOf, expect, expectSameTable, gather, test, type Player } from './fixtures.ts';
 
-const activeOf = async (players: Player[]): Promise<Player> => {
-  for (;;) for (const p of players) if (await p.isMyTurn()) return p;
-};
 const rivalsOf = (players: Player[], one: Player) => players.filter((p) => p !== one);
 
 test.describe('a room', () => {
