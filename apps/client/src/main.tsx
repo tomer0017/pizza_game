@@ -1,0 +1,29 @@
+import '@fontsource-variable/rubik';
+import './styles/base.css';
+import './styles/screens.css';
+import './styles/table.css';
+import './styles/panels.css';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './app/App.tsx';
+import './game/act.ts';
+import './lib/friends.ts';
+import { enableAudio } from './lib/audio.ts';
+import { finishSignIn, identify, useSession } from './lib/session.ts';
+import { watchViewport } from './lib/viewport.ts';
+
+watchViewport();
+enableAudio();
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+
+void finishSignIn().then(async () => {
+  if (useSession.getState().phase !== 'ready') await identify();
+});
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}

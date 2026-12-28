@@ -1,0 +1,61 @@
+import type { FriendsResponse } from '@dough/shared';
+import { create } from 'zustand';
+import { words } from '../i18n/index.ts';
+import { api } from './api.ts';
+import { go } from './nav.ts';
+import { ask, socket } from './net.ts';
+import { useRooms } from './rooms.ts';
+import { onIdentity } from './session.ts';
+import { toast, toastError } from './toast.ts';
+
+const none: FriendsResponse = { friends: [], incoming: [], outgoing: [], blocked: [] };
+export const useFriends = create<FriendsResponse & { loaded: boolean; /** Friends that were invited a moment ago. */ invited: string[] }>(() => ({ ...none, loaded: false, invited: [] }));
+
+export async function loadFriends(): Promise<void> {
+  try {
+    useFriends.setState({ ...(await api.friends()), loaded: true });
+  } catch {
+    // Shown as an empty list; the next change loads it again.
+  }
+}
+onIdentity((me) => {
+  useFriends.setState({ ...none, loaded: false, invited: [] });
+  if (me) void loadFriends();
+});
+socket.on('friends:changed', () => void loadFriends());
+socket.on('friend:presence', ({ id, status }) => useFriends.setState((s) => ({ friends: s.friends.map((f) => (f.id === id ? { ...f, status } : f)) })));
+
+/** Changes the list and shows the answer of the server. */
+export async function edit(work: Promise<FriendsResponse>): Promise<void> {
+  try {
+    useFriends.setState(await work);
+  } catch (error) {
+    toastError(error);
+  }
+}
+
+export async function addFriend(query: string): Promise<boolean> {
+  try {
+    const { result } = await api.addFriend(query);
+    const t = words().friends;
+    toast(result === 'accepted' ? t.accepted : result === 'maybe' ? t.maybe : t.sent, 'good');
+    await loadFriends();
+    return true;
+  } catch (error) {
+    toastError(error);
+    return false;
+  }
+}
+
+/** Invites a friend to the current waiting room, or to a new one. */
+export async function inviteFriend(userId: string): Promise<void> {
+  try {
+    const room = await ask('friend:invite', { userId });
+    useRooms.setState({ room });
+    useFriends.setState((s) => ({ invited: [...s.invited, userId] }));
+    setTimeout(() => useFriends.setState((s) => ({ invited: s.invited.filter((id) => id !== userId) })), 20_000);
+    go('room');
+  } catch (error) {
+    toastError(error);
+  }
+}
