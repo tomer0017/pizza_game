@@ -1,6 +1,7 @@
 import { expect, test as base, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 import type { GameState } from '@dough/game-engine';
 import type { RoomSettings } from '@dough/shared';
+import type { Wish } from './prepare.ts';
 
 export { expect };
 
@@ -18,7 +19,6 @@ export interface Truth {
   ingredients: string[];
   state: GameState;
 }
-type Wish = { moment: 'main' | 'roll' | 'seven' | 'bake' | 'watch' | 'exchange' | 'hand' | 'lastPizza'; from?: number; hand?: string[] };
 
 /** A real server with a database of its own, driven from the outside. */
 export class GameServer {
@@ -108,11 +108,8 @@ export class Player {
   }
   at = (place: string) => this.page.locator(`[data-at="${place}"]`);
 
-  /** Closes the window on top. Because many people tap twice, the same place takes no other tap for a moment. */
-  async close(): Promise<void> {
-    await this.page.locator('.modal-close').last().click();
-    await this.page.waitForTimeout(420);
-  }
+  /** Closes the window on top. */
+  close = () => this.page.locator('.modal-close').last().click();
 
   // ------------------------------------------------------------- who and where
 

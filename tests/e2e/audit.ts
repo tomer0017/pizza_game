@@ -61,6 +61,21 @@ export function audit(page: Page, limits: { text?: number; target?: number } = {
         if (!scrolls && (box.left < -0.5 || box.right > W + 0.5 || box.top < -0.5 || box.bottom > H + 0.5)) wrong.push(`"${text}" leaves the screen (${path(element)})`);
       }
 
+      // Something else over a word. What does not take part in taps, such as a flying ingredient, is not found this way.
+      const seeThrough = (e: Element) => {
+        const { backgroundImage, backgroundColor } = getComputedStyle(e);
+        return backgroundImage === 'none' && /^(transparent|rgba\(.*, 0\))$/.test(backgroundColor) && !e.matches('img, svg, svg *');
+      };
+      for (const { element, text, box } of words) {
+        const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+        if (x < 0 || y < 0 || x >= W || y >= H || getComputedStyle(element).pointerEvents === 'none') continue;
+        const stack = document.elementsFromPoint(x, y);
+        const own = stack.findIndex((e) => e === element || element.contains(e));
+        const over = stack.slice(0, Math.max(0, own)).find((e) => !e.contains(element) && !seeThrough(e));
+        // The title bar of a window lies over whatever is scrolled below it.
+        if (over && !(element.closest('.modal-body') && over.closest('.modal-head'))) wrong.push(`"${text}" is covered by ${name(over)} (${path(element)})`);
+      }
+
       // Words over other words.
       for (let i = 0; i < words.length; i++)
         for (let j = i + 1; j < words.length; j++) {

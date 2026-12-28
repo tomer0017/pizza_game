@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { audit } from './audit.ts';
-import { expect, test, type Enter, type Player } from './fixtures.ts';
+import { expect, gather, test, type Enter, type Player } from './fixtures.ts';
 
 /** The part of the screen that is left for the page. */
 const SIZES = {
@@ -32,6 +32,17 @@ async function onEvery(p: Player, sizes: Size[], look: () => Promise<string[]>):
   return found;
 }
 const ALL = Object.keys(SIZES) as Size[];
+/** Everything that moves only once, such as the sign of a closed pizzeria or the trophy, has come to rest. */
+const settled = (p: Player) =>
+  p.page.evaluate(async () => {
+    const once = document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity);
+    await Promise.allSettled(once.map((a) => a.finished));
+  });
+const hidden = (p: Player): Promise<string[]> =>
+  p.page.evaluate(() => {
+    const { scrollHeight, clientHeight } = [...document.querySelectorAll('.modal-body')].at(-1)!;
+    return scrollHeight > clientHeight + 1 ? [`${scrollHeight - clientHeight} px have to be scrolled into sight`] : [];
+  });
 const solo = (seats: number, edition: 'classic' | 'expanded', more = {}) => ({ solo: { seats, edition, turnSeconds: 60, showScores: true, ...more } });
 
 test.describe('the table fits', () => {
@@ -42,6 +53,9 @@ test.describe('the table fits', () => {
       await p.calm();
       await p.server.prepare(p, { moment: 'main', from: seats * 6 });
       expect(await onEvery(p, ALL, () => audit(p.page))).toEqual({});
+      await p.server.prepare(p, { moment: 'main', from: seats * 6, full: 12 });
+      await settled(p);
+      expect(await onEvery(p, ALL, () => audit(p.page)), 'the fullest table there can be').toEqual({});
     });
   }
 });
@@ -55,58 +69,79 @@ test.describe('every window fits', () => {
       await p.page.locator('.home-main .big').click();
       await p.calm();
       const found: Record<string, unknown> = {};
-      const look = async (name: string, open: () => Promise<void>, close = true) => {
+      /** Only long texts may be scrolled; whatever belongs to a move has to be in sight at once. */
+      const look = async (name: string, open: () => Promise<void>, { close = true, scrolls = false } = {}) => {
         await open();
         await expect(p.dialog().last()).toBeVisible();
-        const problems = await onEvery(p, PHONES, () => audit(p.page));
+        const problems = await onEvery(p, PHONES, async () => [...(await audit(p.page)), ...(scrolls ? [] : await hidden(p))]);
         if (Object.keys(problems).length) found[name] = problems;
         if (close) await p.close();
       };
       return { p, found, look };
     };
+    /** How many kinds of ingredients everybody has: as it comes, as many as it gets in a real game, and all there are. */
+    const FULL = [0, 8, 12];
+    const pick = (p: Player, side: number, nth: number) => p.page.locator('.trade-side').nth(side).locator('.stepper > button:first-child').nth(nth).click();
 
     test(`the shop, trading and a rival (${locale})`, async ({ enter }) => {
       const { p, found, look } = await sitDown(enter);
-      await p.server.prepare(p, { moment: 'main', from: 30 });
-      await look('shop', () => p.at('shop').click());
-      await look('shop, card', async () => {
-        await p.at('shop').click();
-        await p.page.locator('.tile-card').click();
-      });
-      await look('trade', () => p.page.locator('.controls button:has(svg)').nth(2).click());
-      await look('rival', () => p.page.locator('.seat-open').first().click());
+      for (const full of FULL) {
+        await p.server.prepare(p, { moment: 'main', from: 30, full });
+        await look(`shop, ${full}`, () => p.at('shop').click());
+        await look(`shop, card, ${full}`, async () => {
+          await p.at('shop').click();
+          await p.page.locator('.tile-card').click();
+        });
+        await look(`trade, ${full}`, async () => {
+          await p.page.locator('.controls button:has(svg)').nth(2).click();
+          // Neighbours, so that the count of one lies next to the minus of the other.
+          if (full) for (const [side, nth] of [[0, 0], [0, 1], [0, 6], [0, 7], [1, 2], [1, 3], [1, 4]] as const) await pick(p, side, nth);
+        });
+        await look(`rival, ${full}`, () => p.page.locator('.seat-open').first().click());
+      }
       expect(found).toEqual({});
     });
 
     test(`the cards and the menu (${locale})`, async ({ enter }) => {
       const { p, found, look } = await sitDown(enter);
+      const choose = async (nth: number, answers = 0) => {
+        await p.page.locator('.c-hand').click();
+        await p.page.locator('.hand-card').nth(nth).click();
+        for (let i = 0; i < answers; i++) await p.page.locator('.hand-ask .pick-item').first().click();
+      };
       await p.server.prepare(p, { moment: 'main', from: 30, hand: ['steal-ingredient', 'gain-ingredient', 'swap-number-rival', 'swap-customer-bank', 'steal-supplier'] });
       await look('hand', () => p.page.locator('.c-hand').click());
-      await look('hand, a question', async () => {
-        await p.page.locator('.c-hand').click();
-        await p.page.locator('.hand-card').nth(2).click();
-      });
+      await look('hand, which rival', () => choose(2));
+      await look('hand, which supplier', () => choose(4, 1));
+      for (const full of FULL) {
+        await p.server.prepare(p, { moment: 'main', from: 30, full, hand: ['steal-ingredient', 'swap-number-rival'] });
+        await look(`hand, which ingredient, ${full}`, () => choose(0, 1));
+        await look(`hand, which number, ${full}`, () => choose(1, 1));
+        await look(`hand, ready, ${full}`, () => choose(1, 3));
+      }
       await look('menu', () => p.page.locator('.c-menu').click());
       await look('rules', async () => {
         await p.page.locator('.c-menu').click();
         await p.page.locator('.menu-actions .btn').first().click();
-      });
+      }, { scrolls: true });
       expect(found).toEqual({});
     });
 
     test(`the bank and the questions (${locale})`, async ({ enter }) => {
       const { p, found, look } = await sitDown(enter);
-      await p.server.prepare(p, { moment: 'exchange', from: 20 });
-      await look('bank', () => p.at('exchange').click());
+      for (const full of [0, 4, 5, 6, 8, 12]) {
+        await p.server.prepare(p, { moment: 'exchange', from: 20, full });
+        await look(`bank, ${full}`, () => p.at('exchange').click());
+      }
       await p.server.prepare(p, { moment: 'seven', from: 10 });
-      await look('seven', async () => {}, false);
+      await look('seven', async () => {}, { close: false });
       await p.server.prepare(p, { moment: 'main', from: 20, hand: ['swap-customer-bank'] });
       await look('a new customer', async () => {
         await p.page.locator('.c-hand').click();
         await p.page.locator('.hand-card').first().click();
         await p.page.locator('.hand-ask .btn-green').click();
         await expect(p.page.locator('.choose')).toBeVisible();
-      }, false);
+      }, { close: false });
       expect(found).toEqual({});
     });
 
@@ -140,11 +175,33 @@ test.describe('every window fits', () => {
     });
   }
 
+  test('an offer with a lot in it', async ({ enter }) => {
+    const { players } = await gather(enter, ['נותנת', 'מקבל'], { seats: 2, edition: 'מורחבת' });
+    const [giver, taker] = players as [Player, Player];
+    await giver.server.prepare(giver, { moment: 'main', from: 10, full: 12 });
+    for (const [give, get] of [[6, 6], [11, 1]] as const) {
+      await giver.page.locator('.controls button:has(svg)').nth(2).click();
+      const shelf = (side: number, nth: number) => giver.page.locator('.trade-side').nth(side).locator('.stepper > button:first-child').nth(nth);
+      for (let i = 0; i < give; i++) await shelf(0, i).click();
+      for (let i = 0; i < get; i++) await shelf(1, 11 - i).click();
+      await giver.page.locator('.trade footer .btn-green').click();
+      for (const p of players) {
+        await expect(p.page.locator('.offer')).toBeVisible();
+        expect(await onEvery(p, PHONES, async () => [...(await audit(p.page)), ...(await hidden(p))]), `${give} for ${get}, ${p.name}`).toEqual({});
+      }
+      await taker.page.locator('.offer .btn-red').click();
+      for (const p of players) await expect(p.page.locator('.offer')).toHaveCount(0);
+      // The offer can be changed now; here it starts anew.
+      await giver.close();
+    }
+  });
+
   test('at the end of a game', async ({ enter }) => {
     const p = await enter('בודק', { prefs: solo(5, 'expanded') });
     await p.playNow();
     await p.server.prepare(p, { moment: 'lastPizza' });
     await p.play(p.isOver);
+    await settled(p);
     expect(await onEvery(p, ALL, () => audit(p.page))).toEqual({});
   });
 });

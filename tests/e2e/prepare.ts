@@ -37,6 +37,11 @@ export interface Wish {
   from?: number;
   /** Cards this player should hold and be able to play; they come out of the deck. */
   hand?: ActionKind[];
+  /**
+   * The fullest table there can be: three long numbers at every supplier, two digits everywhere, everybody closed, and
+   * this many kinds of ingredients on every shelf.
+   */
+  full?: number;
 }
 
 /** Exchanges the hand of a player for certain cards from the deck. */
@@ -52,8 +57,21 @@ function deal(state: GameState, rules: Ruleset, userId: string, kinds: ActionKin
   return next;
 }
 
+function overfill(state: GameState, rules: Ruleset, kinds: number): GameState {
+  const next = structuredClone(state);
+  for (const p of next.players) {
+    for (const [i, { id }] of rules.ingredients.entries()) {
+      p.stock[id] = i < kinds ? 12 : 0;
+      p.suppliers[id] = [10, 11, 12];
+    }
+    p.coins = 48;
+    p.closed = 1;
+  }
+  return next;
+}
+
 /** Lets computer heads play this room's game up to a certain moment and then hands it to the people at the table. */
-export function prepare(rooms: Rooms, code: string, userId: string, { moment, from = 1, hand = [] }: Wish): GameState {
+export function prepare(rooms: Rooms, code: string, userId: string, { moment, from = 1, hand = [], full = 0 }: Wish): GameState {
   const room = rooms.find(code)!;
   const inside = rooms as unknown as Inside;
   const { rules, settings, id } = room.game!;
@@ -79,6 +97,7 @@ export function prepare(rooms: Rooms, code: string, userId: string, { moment, fr
       state = result.state;
     }
     if (!found) continue;
+    if (full) state = overfill(state, rules, full);
     room.game!.stop();
     const around = inside.surroundings(room);
     const turnLeft = settings.turnSeconds ? (settings.turnSeconds * 1000) / around.speed : null;

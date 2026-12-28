@@ -43,12 +43,17 @@ export function needOf(view: GameView, rules: Ruleset, player: PlayerPublic, id:
   return (player.stock[id] ?? 0) > 0 ? 'have' : 'miss';
 }
 
-/** Width of the number cards of a supplier in em; the type shrinks when three wide ones do not fit into the cell. */
-const widthOf = (numbers: number[]): number => numbers.reduce((sum, n) => sum + (n > 9 ? 1.42 : 0.96), 0) + (numbers.length - 1) * 0.07;
+/** Width of the number cards of a supplier in em, as table.css draws them. The type shrinks until they fit into the cell. */
+const widthOf = (numbers: number[], one: number, two: number): number => numbers.reduce((sum, n) => sum + (n > 9 ? two : one), 0) + (numbers.length - 1) * 0.07;
+/** Wider than this they would become too small to read, so they are set closer and a little narrower instead. */
+const WIDE = 3.5;
+const NARROW = 0.87;
 
 function Numbers({ list, lit }: { list: number[] | undefined; lit: number | null }) {
+  const width = list?.length ? widthOf(list, 0.96, 1.42) : 0;
+  const narrow = width > WIDE;
   return (
-    <span className="numbers" aria-hidden="true" style={list?.length ? ({ '--w': widthOf(list) } as CSSProperties) : undefined}>
+    <span className={`numbers ${narrow ? 'narrow' : ''}`} aria-hidden="true" style={width ? ({ '--w': narrow ? widthOf(list!, 0.86, 1.28) * NARROW : width, '--narrow': NARROW } as CSSProperties) : undefined}>
       {list ? list.map((n, i) => <em key={i} className={`${n > 9 ? 'long' : ''} ${n === lit ? 'on' : ''}`}>{n}</em>) : <em className="nobody" />}
     </span>
   );

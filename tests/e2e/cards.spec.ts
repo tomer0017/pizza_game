@@ -68,3 +68,58 @@ for (const kind of Object.keys(TITLES) as Kind[]) {
     EFFECT[kind]({ before: of(before, 0), after: of(after, 0) }, { before: of(before, 1), after: of(after, 1) });
   });
 }
+
+test.describe('the questions of a card', () => {
+  const look = async (p: Player) => {
+    await p.button(/^קלפים/).click();
+    const hand = p.dialog('הקלפים שלי');
+    return {
+      hand,
+      cards: hand.getByRole('radio'),
+      card: (kind: Kind) => hand.getByRole('radio', { name: new RegExp(TITLES[kind]) }),
+      asks: (question: string) => expect(hand.getByRole('group', { name: question })).toBeVisible(),
+      answer: () => hand.locator('.hand-ask .pick-item').first().click(),
+      back: () => hand.getByRole('button', { name: 'חזרה' }).click(),
+      go: hand.getByRole('button', { name: 'שחק קלף' }),
+    };
+  };
+
+  test('can be answered anew, one after the other, or left for another card', async ({ enter }) => {
+    const p = await enter('מתלבטת', { prefs: { solo: { seats: 4, edition: 'expanded', turnSeconds: 0, showScores: true } } });
+    await p.playNow();
+    await p.server.prepare(p, { moment: 'main', from: 16, hand: ['swap-number-rival', 'gain-ingredient'] });
+    const { hand, cards, card, asks, answer, back, go } = await look(p);
+    await card('swap-number-rival').click();
+    await asks('בחירת יריב');
+    await expect(cards).toHaveCount(2);
+    await answer();
+    await asks('המספר של היריב');
+    await expect(cards).toHaveCount(1);
+    await answer();
+    await asks('המספר שלי');
+    await answer();
+    await expect(go).toBeVisible();
+    await back();
+    await asks('המספר שלי');
+    await back();
+    await asks('המספר של היריב');
+    await back();
+    await asks('בחירת יריב');
+    await expect(cards).toHaveCount(2);
+    await card('gain-ingredient').click();
+    await go.click();
+    await expect(hand).toHaveCount(0);
+  });
+
+  test('leave out the rival when there is only one', async ({ enter }) => {
+    const { players } = await gather(enter, ['אחת', 'שניה'], { seats: 2 });
+    const owner = players[0]!;
+    await owner.server.prepare(owner, { moment: 'main', from: 16, hand: ['steal-ingredient', 'gain-ingredient'] });
+    const { cards, card, asks, back } = await look(owner);
+    await card('steal-ingredient').click();
+    await asks('בחירת מצרך');
+    await back();
+    await expect(cards).toHaveCount(2);
+    await expect(card('steal-ingredient')).toHaveAttribute('aria-checked', 'false');
+  });
+});
