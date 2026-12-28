@@ -1312,6 +1312,10 @@
   white-space: nowrap;
   pointer-events: none;
 }
+.banner.other {
+  background: linear-gradient(90deg, transparent, rgb(74 44 22 / 0.95) 14%, rgb(74 44 22 / 0.95) 86%, transparent);
+  font-size: calc(28 * var(--u));
+}
 .banner.start {
   background: linear-gradient(90deg, transparent, rgb(150 36 26 / 0.95) 18%, rgb(150 36 26 / 0.95) 82%, transparent);
 }

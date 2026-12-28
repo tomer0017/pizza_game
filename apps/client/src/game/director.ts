@@ -5,6 +5,7 @@ import { words } from '../i18n/index.ts';
 import { art } from '../lib/art.ts';
 import { play, type Sound } from '../lib/audio.ts';
 import { reducedMotion } from '../lib/prefs.ts';
+import { toast } from '../lib/toast.ts';
 import { burst, clearFx, fly, make, place, wait } from './fx.ts';
 import { emptyTable, staysOpen, useTable, who, type Panel } from './store.ts';
 
@@ -175,6 +176,11 @@ const sayWhoseTurn = (): void => {
   const { status, turn } = get().view!;
   say(status === 'playing' ? turnOf(turn.player) : '');
 };
+/** Something the player must not miss. A window would hide it, so then it is said above the window as well. */
+const tell = (text: string): void => {
+  say(text);
+  if (get().panel) toast(text);
+};
 /** The table is needed now, by these players at least. Everybody else may go on looking at what they have open. */
 const clearFor = (...players: PlayerId[]): void => {
   if (players.some(isMe)) set((s) => ({ panel: staysOpen(s.panel, true) }));
@@ -205,12 +211,15 @@ let carried: IngredientId | null = null;
 export const carry = (id: IngredientId | null): void => void (carried = id);
 
 let bannerTimer: ReturnType<typeof setTimeout>;
+/** A few large words in the middle of the table, about the turn of this player. */
+function banner(text: string, tone: 'mine' | 'other', ms: number): void {
+  set({ caption: text, spot: { kind: 'banner', text, tone } });
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => set((s) => (s.spot?.kind === 'banner' ? { spot: null } : {})), ms);
+}
 function announceTurn(): void {
   play('turn');
-  const text = words().game.yourTurn;
-  set({ caption: text, spot: { kind: 'banner', text, tone: 'mine' } });
-  clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => set((s) => (s.spot?.kind === 'banner' ? { spot: null } : {})), reducedMotion() ? 700 : 1100);
+  banner(words().game.yourTurn, 'mine', reducedMotion() ? 700 : 1100);
 }
 
 let rolledAt = 0;
@@ -239,7 +248,9 @@ const show: { [T in GameEvent['type']]: (e: Extract<GameEvent, { type: T }>, s: 
     await s.pause(340);
   },
   'turn-skipped': async (e, s) => {
-    say(words().said.skipped(who(e.player)));
+    // Whoever has been waiting for this turn has to understand why it does not come.
+    if (isMe(e.player)) banner(words().game.skipped, 'other', 1800);
+    else say(words().said.skipped(who(e.player)));
     play('close');
     await s.pause(800);
   },
@@ -344,7 +355,7 @@ const show: { [T in GameEvent['type']]: (e: Extract<GameEvent, { type: T }>, s: 
   },
   'trade-rejected': async (e, s) => {
     s.commit();
-    say(words().said.refused(who(e.by)));
+    (isMe(e.from) && !isMe(e.by) ? tell : say)(words().said.refused(who(e.by)));
     play('bad');
     await s.pause(380);
   },
@@ -508,7 +519,7 @@ const show: { [T in GameEvent['type']]: (e: Extract<GameEvent, { type: T }>, s: 
     await s.pause(180);
   },
   'time-up': async (e, s) => {
-    say(words().said.timeUp(who(e.player)));
+    (isMe(e.player) ? tell : say)(words().said.timeUp(who(e.player)));
     play('bad');
     await s.pause(560);
   },

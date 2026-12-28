@@ -82,7 +82,9 @@ function Panels() {
   const view = useTable((s) => s.view)!;
   const { legal, trade } = view;
   if (view.status !== 'playing') return panel?.kind === 'menu' ? <Menu /> : null;
-  if (legal.trade.answer || (trade && trade.from === view.you && panel?.kind === 'trade')) return <Trade key={trade?.id} partner={undefined} />;
+  const own = panel?.kind === 'trade' ? panel : null;
+  // The form and the wait for an answer are one window, so what was chosen is still there after a refusal.
+  if (trade && (legal.trade.answer || (own && trade.from === view.you))) return <Trade key={own ? 'mine' : trade.id} partner={own?.with} />;
   if (legal.seven) return <Seven />;
   if (legal.choose) return <Choice />;
   switch (panel?.kind) {
@@ -91,7 +93,7 @@ function Panels() {
     case 'bank':
       return <Bank />;
     case 'trade':
-      return <Trade key={panel.with ?? 'any'} partner={panel.with} />;
+      return <Trade key="mine" partner={panel.with} />;
     case 'hand':
       return <Hand />;
     case 'rival':

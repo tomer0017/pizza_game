@@ -1,7 +1,20 @@
 import { webkit } from '@playwright/test';
 import { activeOf, expect, expectSameTable, gather, test, type Player } from './fixtures.ts';
+import type { Wish } from './prepare.ts';
 
 const rivalsOf = (players: Player[], one: Player) => players.filter((p) => p !== one);
+/** The players as they sit. They came in at the same moment, so their chairs may stand in any order. */
+async function inOrder(players: Player[], code: string): Promise<Player[]> {
+  const ids = await Promise.all(players.map((p) => p.id()));
+  return (await players[0]!.server.truth(code)).seats.map((s) => players[ids.indexOf(s.id)]!);
+}
+
+/** This player's turn at a table where nobody's pizzeria is closed, so that nobody will be left out. */
+async function allOpen(p: Player, code: string, hand: Wish['hand'] = []): Promise<void> {
+  let from = 8;
+  do await p.server.prepare(p, { moment: 'main', from: from++, hand });
+  while ((await p.server.truth(code)).state.players.some((x) => x.closed));
+}
 
 test.describe('a room', () => {
   test('gathers people by code and by link, and everybody sees the same', async ({ enter }) => {
@@ -173,12 +186,31 @@ test.describe('at the table', () => {
     await expectSameTable(seller.server, code, players);
   });
 
+  test('whoever hears no is told so, and can change the offer', async ({ enter }) => {
+    const { players } = await gather(enter, ['מציעה', 'מסרב']);
+    const [asking, saying] = players as [Player, Player];
+    await asking.server.prepare(asking, { moment: 'main', from: 12, full: 6 });
+    await asking.button('מסחר').click();
+    const form = asking.dialog('מסחר');
+    const good = (side: number, name: string) => form.locator('.trade-side').nth(side).getByRole('button', { name: new RegExp(`^${name} ×`) });
+    await good(0, 'רוטב').click();
+    await good(1, 'גבינה').click();
+    await form.getByRole('button', { name: 'שליחת הצעה' }).click();
+    await saying.dialog(/^הצעת עסקה/).getByRole('button', { name: 'לא תודה' }).click();
+    await expect(asking.page.locator('.toast')).toHaveText('מסרב: לא תודה');
+    // Everything is still chosen. One more tomato sauce may do.
+    await good(0, 'רוטב').click();
+    await expect(form.locator('.badge')).toHaveText(['2', '1']);
+    await form.getByRole('button', { name: 'שליחת הצעה' }).click();
+    const better = saying.dialog(/^הצעת עסקה/);
+    await expect(better.locator('.goods').nth(1)).toContainText('×2');
+    await better.getByRole('button', { name: 'מסכים' }).click();
+    await expect(asking.dialog()).toHaveCount(0);
+  });
+
   test('a window for looking stays open while the others play', async ({ enter }) => {
     const { players, code } = await gather(enter, ['קוראת', 'משחק', 'ממשיכה']);
-    const ids = await Promise.all(players.map((p) => p.id()));
-    // They came in at the same moment, so their chairs may stand in any order.
-    const seats = (await players[0]!.server.truth(code)).seats.map((s) => players[ids.indexOf(s.id)]!);
-    const [reader, first, second] = seats as [Player, Player, Player];
+    const [reader, first, second] = (await inOrder(players, code)) as [Player, Player, Player];
     /** Plays a turn to its end, until everybody has seen whose turn comes next. */
     const finish = async (p: Player, next: Player) => {
       const { number } = (await p.server.truth(code)).state.turn;
@@ -187,10 +219,7 @@ test.describe('at the table', () => {
       for (const x of rivalsOf(players, next)) await expect(x.at(`${id}/seat`)).toHaveClass(/active/);
       await expect.poll(() => next.isMyTurn()).toBe(true);
     };
-    // Nobody's pizzeria is closed, or their turn would be left out.
-    let from = 8;
-    do await first.server.prepare(first, { moment: 'main', from: from++ });
-    while ((await first.server.truth(code)).state.players.some((p) => p.closed));
+    await allOpen(first, code);
     await reader.button('תפריט').click();
     await reader.dialog('תפריט').getByRole('button', { name: 'יציאה מהמשחק' }).click();
     const leave = reader.dialog('יציאה מהמשחק');
@@ -211,6 +240,22 @@ test.describe('at the table', () => {
     await first.button('תפריט').click();
     await finish(reader, first);
     await expect(first.dialog('תפריט')).toBeVisible();
+  });
+
+  test('whoever misses a turn is told why', async ({ enter }) => {
+    const { players, code } = await gather(enter, ['שחף', 'נגה', 'עדי']);
+    const [closing, closed, last] = (await inOrder(players, code)) as [Player, Player, Player];
+    await allOpen(closing, code, ['shutdown']);
+    await closing.page.locator('.c-hand').click();
+    await closing.page.locator('.hand-card').click();
+    await closing.page.locator('.hand-ask .pick-item', { hasText: closed.name }).click();
+    await closing.button('שחק קלף').click();
+    await expect(closed.at(`${await closed.id()}/seat`)).toContainText('סגור');
+    await closing.calm();
+    await closing.at('end').click();
+    await expect(closed.page.locator('.banner')).toHaveText('סגור לשיפוצים: התור שלך עובר');
+    await expect.poll(() => last.isMyTurn()).toBe(true);
+    await expect(closed.at(`${await closed.id()}/seat`)).not.toContainText('סגור');
   });
 
   test('without trading there is no way to trade', async ({ enter }) => {

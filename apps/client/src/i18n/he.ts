@@ -93,7 +93,7 @@ export const he = {
     note: 'חלק מהמחירים והכמויות זמניים ועשויים להשתנות.',
   },
   game: {
-    yourTurn: 'התור שלך!', turnOf: (name: string) => `התור ${of(name)}`, roll: 'הטל קוביות', serve: 'הגש פיצה', make: 'הכן פיצה', endTurn: 'סיים תור', shop: 'חנות', exchange: 'קופה', trade: 'מסחר', cards: 'קלפים', central: 'הלקוח המרכזי', mine: 'ההזמנה שלי', order: 'הזמנה', pays: 'משלם',
+    yourTurn: 'התור שלך!', skipped: 'סגור לשיפוצים: התור שלך עובר', turnOf: (name: string) => `התור ${of(name)}`, roll: 'הטל קוביות', serve: 'הגש פיצה', make: 'הכן פיצה', endTurn: 'סיים תור', shop: 'חנות', exchange: 'קופה', trade: 'מסחר', cards: 'קלפים', central: 'הלקוח המרכזי', mine: 'ההזמנה שלי', order: 'הזמנה', pays: 'משלם',
     undo: 'ביטול האחרון', clear: 'התחלה מחדש', next: (what: string) => `הוסף ${what}`, missing: 'חסר', have: 'יש', ready: 'הכול מוכן!', chooseOrder: 'בחרו הזמנה כדי להכין פיצה', served: 'לקוחות מרוצים', hidden: 'מוסתר', hand: 'קלפים ביד', closed: 'סגור', closedFor: 'מדלג על התור הבא', away: 'מנותק', round: (n: number) => `סבב ${n}`,
     supplierNumbers: 'מספרי ספק', noSupplier: 'בלי ספק', bank: 'הקופה', left: (n: number) => `נשארו ${n}`, seven: 'יצא 7! מה לקחת?', oneCoin: 'מטבע אחד', leave: 'יציאה מהמשחק', leaveText: 'המחשב ימשיך במקומך, ולא יהיה אפשר לחזור למשחק הזה.', leaveSolo: 'המשחק הזה יסתיים.', stay: 'ממשיכים לשחק', timeLeft: 'זמן שנותר', details: (name: string) => `הפיצרייה של ${name}`,
     keepNumber: 'להשאיר את המספר החדש?', keepCustomer: 'להחליף ללקוח החדש?', keep: 'להחליף', decline: 'להשאיר את הקיים', now: 'עכשיו', offered: 'חדש', waitingFor: (name: string) => `ממתינים ל${name}`,

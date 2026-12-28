@@ -68,7 +68,8 @@ export function Trade({ partner }: { partner: string | undefined }) {
   const t = useWords();
   const view = useView();
   const { trade, legal } = view;
-  const [countering, setCountering] = useState(false);
+  /** The offer that is being answered with another one. */
+  const [answering, setAnswering] = useState<number | null>(null);
   const rivals = rivalsOf(view.players, view.you);
   const me = view.players.find((p) => p.id === view.you)!;
   const [chosen, setChosen] = useState(() => partner ?? rivals.find((r) => size(r.stock) > 0)?.id ?? rivals[0]!.id);
@@ -78,7 +79,7 @@ export function Trade({ partner }: { partner: string | undefined }) {
   const seconds = useSecondsLeft(trade ? ends : null);
   const busy = useBusy();
 
-  if (trade && !countering) {
+  if (trade && answering !== trade.id) {
     const other = view.players.find((p) => p.id === (trade.from === me.id ? trade.to : trade.from))!;
     const mine = trade.from === me.id ? { give: trade.give, get: trade.get } : { give: trade.get, get: trade.give };
     const asked = legal.trade.answer;
@@ -100,7 +101,7 @@ export function Trade({ partner }: { partner: string | undefined }) {
                   onClick={() => {
                     setGive(mine.give);
                     setGet(mine.get);
-                    setCountering(true);
+                    setAnswering(trade.id);
                   }}
                 >
                   {t.trade.counter}
@@ -128,10 +129,10 @@ export function Trade({ partner }: { partner: string | undefined }) {
   const blocked = trade ? null : legal.trade.offer;
   const send = async () => {
     const done = await act(trade ? { type: 'counter', give, get } : { type: 'offer', to: rival.id, give, get });
-    if (done) setCountering(false);
+    if (done) setAnswering(null);
   };
   return (
-    <Modal title={trade ? t.trade.counter : t.trade.title} className="trade" onClose={() => (trade ? setCountering(false) : openPanel(null))}>
+    <Modal title={trade ? t.trade.counter : t.trade.title} className="trade" onClose={() => (trade ? setAnswering(null) : openPanel(null))}>
       {!trade && (
         <div className="trade-with" role="radiogroup" aria-label={t.trade.withWhom}>
           {rivals.map((r) => (
