@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import type { RequestHandler } from 'express';
 
 const TYPES: Record<string, string> = {
@@ -23,7 +23,9 @@ const TYPES: Record<string, string> = {
  * Serves the built client. The list of files is read once at the start, so a request can only ever reach a file that
  * is on it. Files under /assets carry a hash in their name and may be kept forever; everything else is checked again.
  */
-export function serveClient(folder: string): RequestHandler {
+export function serveClient(clientDir: string): RequestHandler {
+  // Fixed at the start: when a link to the current release is moved, this server keeps the files it came with.
+  const folder = resolve(clientDir);
   const files = new Map<string, { path: string; type: string; variants: { encoding: string; path: string }[] }>();
   const all = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((f) => statSync(join(folder, f)).isFile());
   for (const file of all) {
@@ -47,6 +49,9 @@ export function serveClient(folder: string): RequestHandler {
     const accepted = String(req.headers['accept-encoding'] ?? '');
     const variant = req.headers.range ? undefined : file.variants.find((v) => accepted.includes(v.encoding));
     if (variant) res.setHeader('Content-Encoding', variant.encoding);
-    res.sendFile(variant?.path ?? file.path, { cacheControl: false, etag: true, lastModified: true, dotfiles: 'allow' }, (err) => err && !res.headersSent && next(err));
+    res.sendFile(variant?.path ?? file.path, { cacheControl: false, etag: true, lastModified: true, dotfiles: 'allow' }, (err: NodeJS.ErrnoException | undefined) => {
+      // Whoever left the page in the middle of a download is not a fault of ours.
+      if (err && !res.headersSent && err.code !== 'ECONNABORTED') next(err);
+    });
   };
 }

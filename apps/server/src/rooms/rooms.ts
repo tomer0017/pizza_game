@@ -33,7 +33,7 @@ export interface RoomData {
   gameId: string | null;
 }
 
-interface Room extends RoomData {
+export interface Room extends RoomData {
   game: GameSession | null;
   /** Since when nobody is here, or null. */
   emptySince: number | null;

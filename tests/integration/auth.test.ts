@@ -1,93 +1,17 @@
-import { createServer, type Server } from 'node:http';
-import { createServer as createTcpServer, type Server as TcpServer } from 'node:net';
-import type { AddressInfo } from 'node:net';
-import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { MeResponse } from '@dough/shared';
+import { fakeGoogle } from '../support/google.ts';
+import { fakeMail } from '../support/mail.ts';
 import { ORIGIN, Player, settings, testServer, type TestServer } from './helpers.ts';
 
-/** A stand-in for Google: the same protocol, with accounts we make up. */
-async function fakeGoogle() {
-  const { publicKey, privateKey } = await generateKeyPair('RS256');
-  const jwk = { ...(await exportJWK(publicKey)), kid: 'k1', alg: 'RS256', use: 'sig' };
-  const codes = new Map<string, { nonce: string; challenge: string; claims: Record<string, unknown> }>();
-  let issuer = '';
-  const server: Server = createServer((req, res) => {
-    const json = (status: number, body: unknown) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
-    if (req.url === '/.well-known/openid-configuration') return json(200, { issuer, authorization_endpoint: `${issuer}/auth`, token_endpoint: `${issuer}/token`, jwks_uri: `${issuer}/keys` });
-    if (req.url === '/keys') return json(200, { keys: [jwk] });
-    if (req.url !== '/token') return json(404, {});
-    let body = '';
-    req.on('data', (d: Buffer) => (body += d.toString()));
-    req.on('end', async () => {
-      const form = new URLSearchParams(body);
-      const code = codes.get(form.get('code') ?? '');
-      codes.delete(form.get('code') ?? '');
-      const { createHash } = await import('node:crypto');
-      const proof = createHash('sha256').update(form.get('code_verifier') ?? '').digest('base64url');
-      if (!code || form.get('client_secret') !== 'secret' || proof !== code.challenge) return json(400, { error: 'invalid_grant' });
-      const token = await new SignJWT({ nonce: code.nonce, ...code.claims }).setProtectedHeader({ alg: 'RS256', kid: 'k1' }).setIssuer(issuer).setAudience('client').setIssuedAt().setExpirationTime('5m').sign(privateKey);
-      json(200, { id_token: token, token_type: 'Bearer' });
-    });
-  });
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
-  issuer = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return {
-    issuer,
-    close: () => new Promise((r) => server.close(r)),
-    /** What happens in the browser between our button and our callback address. */
-    async visit(p: Player, claims: Record<string, unknown>, change: { state?: string; nonce?: string } = {}): Promise<Response> {
-      const start = await p.raw('GET', '/api/auth/google');
-      const url = new URL(start.headers.get('location')!);
-      expect(url.searchParams.get('code_challenge_method')).toBe('S256');
-      expect(url.searchParams.get('redirect_uri')).toBe(`${ORIGIN}/api/auth/google/callback`);
-      const code = `code-${codes.size}-${Math.random()}`;
-      codes.set(code, { nonce: change.nonce ?? url.searchParams.get('nonce')!, challenge: url.searchParams.get('code_challenge')!, claims });
-      return p.raw('GET', `/api/auth/google/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(change.state ?? url.searchParams.get('state')!)}`);
-    },
-  };
-}
-
-/** A mail server that keeps what it gets. */
-async function fakeMail() {
-  const mails: string[] = [];
-  const server: TcpServer = createTcpServer((socket) => {
-    let data = false;
-    let mail = '';
-    let rest = '';
-    socket.write('220 test\r\n');
-    socket.on('error', () => {});
-    socket.on('data', (chunk) => {
-      rest += chunk.toString();
-      for (let at = rest.indexOf('\r\n'); at >= 0; at = rest.indexOf('\r\n')) {
-        const line = rest.slice(0, at);
-        rest = rest.slice(at + 2);
-        if (data) {
-          if (line === '.') {
-            data = false;
-            mails.push(mail);
-            mail = '';
-            socket.write('250 ok\r\n');
-          } else mail += `${line}\n`;
-        } else if (/^data/i.test(line)) {
-          data = true;
-          socket.write('354 go\r\n');
-        } else if (/^quit/i.test(line)) socket.end('221 bye\r\n');
-        else socket.write('250 ok\r\n');
-      }
-    });
-  });
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
-  return {
-    url: `smtp://127.0.0.1:${(server.address() as AddressInfo).port}`,
-    mails,
-    close: () => new Promise((r) => server.close(r)),
-    async link(count: number): Promise<string> {
-      for (let i = 0; i < 200 && mails.length < count; i++) await new Promise((r) => setTimeout(r, 10));
-      const text = mails.at(-1)!.replaceAll('=\n', '').replaceAll('=3D', '=');
-      return /\/login#([\w-]{43})/.exec(text)![1]!;
-    },
-  };
+/** What happens in the browser between our button and our callback address. */
+async function visitGoogle(p: Player, claims: Record<string, unknown>, change: { state?: string; nonce?: string } = {}): Promise<Response> {
+  const start = await p.raw('GET', '/api/auth/google');
+  const url = new URL(start.headers.get('location')!);
+  expect(url.searchParams.get('code_challenge_method')).toBe('S256');
+  expect(url.searchParams.get('redirect_uri')).toBe(`${ORIGIN}/api/auth/google/callback`);
+  const back = google.grant(url, claims, change);
+  return p.raw('GET', back.pathname + back.search);
 }
 
 let server: TestServer;
@@ -95,7 +19,7 @@ let google: Awaited<ReturnType<typeof fakeGoogle>>;
 let mail: Awaited<ReturnType<typeof fakeMail>>;
 beforeAll(async () => {
   [google, mail] = await Promise.all([fakeGoogle(), fakeMail()]);
-  server = await testServer({ GOOGLE_CLIENT_ID: 'client', GOOGLE_CLIENT_SECRET: 'secret', GOOGLE_ISSUER: google.issuer, SMTP_URL: mail.url, MAIL_FROM: 'Dough District <game@play.test>' });
+  server = await testServer({ ...google.env, ...mail.env });
 });
 afterAll(async () => {
   await server.close();
@@ -194,29 +118,29 @@ describe('signing in with Google', () => {
 
   it('keeps what a guest already has, and works from another device', async () => {
     const p = await Player.guest(server, 'דניאל', false);
-    const done = await google.visit(p, daniel);
+    const done = await visitGoogle(p, daniel);
     expect(done.headers.get('location')).toBe('/?signed-in');
     expect(await me(p)).toMatchObject({ id: p.me.id, name: 'דניאל', guest: false, email: 'daniel@example.com' });
     const phone = new Player(server);
-    await google.visit(phone, daniel);
+    await visitGoogle(phone, daniel);
     expect((await me(phone))!.id).toBe(p.me.id);
     // A different guest who signs in to this account switches to it.
     const other = await Player.guest(server, 'זמני', false);
-    await google.visit(other, daniel);
+    await visitGoogle(other, daniel);
     expect((await me(other))!.id).toBe(p.me.id);
   });
 
   it('refuses answers that were not asked for', async () => {
     const p = await Player.guest(server, 'א', false);
-    expect((await google.visit(p, { sub: 'g-2' }, { state: 'forged' })).headers.get('location')).toBe('/?sign-in-failed');
-    expect((await google.visit(p, { sub: 'g-2' }, { nonce: 'forged' })).headers.get('location')).toBe('/?sign-in-failed');
+    expect((await visitGoogle(p, { sub: 'g-2' }, { state: 'forged' })).headers.get('location')).toBe('/?sign-in-failed');
+    expect((await visitGoogle(p, { sub: 'g-2' }, { nonce: 'forged' })).headers.get('location')).toBe('/?sign-in-failed');
     expect((await p.raw('GET', '/api/auth/google/callback?code=x&state=y')).headers.get('location')).toBe('/?sign-in-failed');
     expect(await me(p)).toEqual(p.me);
   });
 
   it('does not believe an address that Google has not verified', async () => {
     const attacker = new Player(server);
-    await google.visit(attacker, { sub: 'g-3', email: 'daniel@example.com', email_verified: false, given_name: 'Eve' });
+    await visitGoogle(attacker, { sub: 'g-3', email: 'daniel@example.com', email_verified: false, given_name: 'Eve' });
     const user = await me(attacker);
     expect(user).toMatchObject({ name: 'Eve', email: null });
   });

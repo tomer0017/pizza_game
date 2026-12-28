@@ -1,11 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import EmbeddedPostgres from 'embedded-postgres';
-import type { TestProject } from 'vitest/node';
+import pg from 'pg';
 
-const freePort = () =>
+export const freePort = () =>
   new Promise<number>((resolve, reject) => {
     const probe = createServer().once('error', reject);
     probe.listen(0, '127.0.0.1', () => {
@@ -18,7 +19,7 @@ const freePort = () =>
 export async function startDatabase() {
   const folder = await mkdtemp(join(tmpdir(), 'dough-test-db-'));
   const port = await freePort();
-  const pg = new EmbeddedPostgres({
+  const server = new EmbeddedPostgres({
     databaseDir: folder,
     user: 'test',
     password: 'test',
@@ -29,25 +30,23 @@ export async function startDatabase() {
     onLog: () => {},
     onError: () => {},
   });
-  await pg.initialise();
-  await pg.start();
+  await server.initialise();
+  await server.start();
   return {
     url: `postgresql://test:test@127.0.0.1:${port}`,
     async stop() {
-      await pg.stop();
+      await server.stop();
       await rm(folder, { recursive: true, force: true });
     },
   };
 }
 
-declare module 'vitest' {
-  export interface ProvidedContext {
-    databaseUrl: string;
-  }
-}
-
-export default async function setup(project: TestProject) {
-  const db = await startDatabase();
-  project.provide('databaseUrl', db.url);
-  return () => db.stop();
+/** An empty database inside that server, so that tests do not see each other's players. */
+export async function createDatabase(base: string): Promise<string> {
+  const name = `t_${randomUUID().replaceAll('-', '')}`;
+  const admin = new pg.Client(`${base}/postgres`);
+  await admin.connect();
+  await admin.query(`create database ${name}`);
+  await admin.end();
+  return `${base}/${name}`;
 }

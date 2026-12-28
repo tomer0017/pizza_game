@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import pg from 'pg';
 import { io, type Socket } from 'socket.io-client';
 import { inject } from 'vitest';
 import type { Ruleset } from '@dough/game-config';
@@ -24,18 +23,9 @@ import {
 import { readConfig } from '../../apps/server/src/config.ts';
 import { createLog } from '../../apps/server/src/log.ts';
 import { startServer, type RunningServer } from '../../apps/server/src/server.ts';
+import { createDatabase } from '../support/database.ts';
 
 export const ORIGIN = 'http://play.test';
-
-export async function createDatabase(): Promise<string> {
-  const base = inject('databaseUrl');
-  const name = `t_${randomUUID().replaceAll('-', '')}`;
-  const admin = new pg.Client(`${base}/postgres`);
-  await admin.connect();
-  await admin.query(`create database ${name}`);
-  await admin.end();
-  return `${base}/${name}`;
-}
 
 export interface TestServer extends RunningServer {
   url: string;
@@ -45,7 +35,7 @@ export interface TestServer extends RunningServer {
 }
 
 export async function testServer(env: Record<string, string> = {}, database?: string): Promise<TestServer> {
-  const url = database ?? (await createDatabase());
+  const url = database ?? (await createDatabase(inject('databaseUrl')));
   const all = { NODE_ENV: 'test', PORT: '0', PUBLIC_URL: ORIGIN, DATABASE_URL: url, LOG_LEVEL: 'error', GAME_SPEED: '100', RATE_LIMITS: 'false', ...env };
   const server = await startServer(readConfig(all), createLog(all.LOG_LEVEL));
   return {
