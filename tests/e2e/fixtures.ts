@@ -63,7 +63,13 @@ export class Player {
     this.server = server;
     this.touch = touch;
     page.on('console', (m) => m.type() === 'error' && this.problems.push(`${name}: ${m.text()} (${m.location().url})`));
-    page.on('pageerror', (e) => this.problems.push(`${name}: ${e.stack ?? e.message}`));
+    page.on('pageerror', (e) => {
+      // Not an error: the size changed once more while the page was being laid out, and the observer hears of it one
+      // frame later. It depends on the moment, so it made tests fail at random.
+      if (/^ResizeObserver loop/.test(e.message)) return;
+      // Errors of the browser itself come without a stack in Safari.
+      this.problems.push(`${name}: ${e.stack || `${e.name}: ${e.message}`}`);
+    });
   }
 
   static async enter(browser: Browser, server: GameServer, name: string, { prefs = {}, path = '/', ...options }: Setup = {}): Promise<Player> {
