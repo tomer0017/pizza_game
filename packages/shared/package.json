@@ -1,0 +1,17 @@
+{
+  "name": "@dough/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@dough/game-config": "^0.1.0",
+    "@dough/game-engine": "^0.1.0",
+    "zod": "^4.6.7"
+  }
+}

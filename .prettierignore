@@ -1,0 +1,8 @@
+dist
+node_modules
+assets
+apps/client/public
+package-lock.json
+test-results
+playwright-report
+docs
