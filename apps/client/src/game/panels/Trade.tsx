@@ -12,8 +12,8 @@ import { useSecondsLeft } from '../Timer.tsx';
 
 const size = (s: Stock) => Object.values(s).reduce((a, b) => a + b, 0);
 
-/** Both sides of a deal, always from the point of view of whoever looks at it. */
-function Goods({ title, stock }: { title: string; stock: Stock }) {
+/** One side of a deal, always from the point of view of whoever looks at it. `wanted` is what their customer waits for. */
+function Goods({ title, stock, wanted = [] }: { title: string; stock: Stock; wanted?: IngredientId[] }) {
   const t = useWords();
   return (
     <div className="goods">
@@ -22,7 +22,7 @@ function Goods({ title, stock }: { title: string; stock: Stock }) {
         {(Object.entries(stock) as [IngredientId, number][])
           .filter(([, n]) => n > 0)
           .map(([id, n]) => (
-            <span key={id} className="good">
+            <span key={id} className={`good ${wanted.includes(id) ? 'wanted' : ''}`}>
               <img src={art.ingredient(id)} alt={t.ingredients[id]} draggable={false} />
               <Times n={n} />
             </span>
@@ -32,7 +32,7 @@ function Goods({ title, stock }: { title: string; stock: Stock }) {
   );
 }
 
-function Shelf({ title, player, chosen, other, onChange }: { title: string; player: PlayerPublic; chosen: Stock; other: Stock; onChange: (s: Stock) => void }) {
+function Shelf({ title, player, chosen, other, wanted = [], onChange }: { title: string; player: PlayerPublic; chosen: Stock; other: Stock; wanted?: IngredientId[]; onChange: (s: Stock) => void }) {
   const t = useWords();
   const rules = useRules();
   const list = rules.ingredients.map((i) => i.id).filter((id) => (player.stock[id] ?? 0) > 0);
@@ -49,7 +49,7 @@ function Shelf({ title, player, chosen, other, onChange }: { title: string; play
           const n = chosen[id] ?? 0;
           const most = player.stock[id] ?? 0;
           return (
-            <span key={id} className={`pick-item stepper ${n ? 'on' : ''}`}>
+            <span key={id} className={`pick-item stepper ${n ? 'on' : ''} ${wanted.includes(id) ? 'wanted' : ''}`}>
               <button type="button" disabled={n >= most || (other[id] ?? 0) > 0} onClick={() => set(id, n + 1)}>
                 <img src={art.ingredient(id)} alt={t.ingredients[id]} draggable={false} />
                 <Times n={most} />
@@ -78,6 +78,7 @@ export function Trade({ partner }: { partner: string | undefined }) {
   const ends = useTable((s) => s.tradeEndsAt);
   const seconds = useSecondsLeft(trade ? ends : null);
   const busy = useBusy();
+  const { missing } = legal.orders.personal;
 
   if (trade && answering !== trade.id) {
     const other = view.players.find((p) => p.id === (trade.from === me.id ? trade.to : trade.from))!;
@@ -88,7 +89,7 @@ export function Trade({ partner }: { partner: string | undefined }) {
       <Modal title={asked ? (trade.counters ? t.trade.counters(name) : t.trade.offers(name)) : t.trade.waiting(name)} className="offer" {...(!asked && { onClose: () => openPanel(null) })}>
         <Face id={other.avatar} className="offer-face" />
         <Goods title={t.trade.give(name)} stock={mine.give} />
-        <Goods title={t.trade.get(name)} stock={mine.get} />
+        <Goods title={t.trade.get(name)} stock={mine.get} wanted={missing} />
         <footer>
           {asked ? (
             <>
@@ -153,7 +154,7 @@ export function Trade({ partner }: { partner: string | undefined }) {
         </div>
       )}
       <Shelf title={t.trade.give(nameOf(rival))} player={me} chosen={give} other={get} onChange={setGive} />
-      <Shelf title={t.trade.get(nameOf(rival))} player={rival} chosen={get} other={give} onChange={setGet} />
+      <Shelf title={t.trade.get(nameOf(rival))} player={rival} chosen={get} other={give} wanted={missing} onChange={setGet} />
       <footer>
         {blocked && <p className="why">{errorText(blocked)}</p>}
         <Button tone="green" icon="trade" disabled={!ready || blocked !== null || busy} glow={ready && !blocked && !busy} onClick={() => void send()}>

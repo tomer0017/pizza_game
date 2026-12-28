@@ -221,7 +221,9 @@
     inset 0 0 0 calc(3 * var(--m)) #2f7d4f,
     0 calc(2 * var(--m)) 0 #1d5a38;
 }
-.pick-item.wanted::after {
+/* The player's own customer is waiting for this. Once something is chosen, the count takes this place. */
+.pick-item.wanted:not(.on)::after,
+.good.wanted::after {
   content: '★';
   position: absolute;
   top: calc(1 * var(--m));
@@ -415,6 +417,7 @@
   margin-top: calc(6 * var(--m));
 }
 .good {
+  position: relative;
   display: grid;
   justify-items: center;
   font-size: calc(17 * var(--m));
@@ -422,6 +425,10 @@
 .good img {
   width: calc(46 * var(--m));
   height: calc(46 * var(--m));
+}
+.good.wanted::after {
+  top: calc(-3 * var(--m));
+  inset-inline-end: calc(-3 * var(--m));
 }
 .goods:has(.good:nth-child(7)) .good img {
   width: calc(30 * var(--m));
