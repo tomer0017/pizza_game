@@ -13,5 +13,15 @@ await build({
   legalComments: 'none',
   // Optional native add-ons; the packages work without them.
   external: ['pg-native', 'bufferutil', 'utf-8-validate'],
-  banner: { js: "import { createRequire as __require } from 'node:module'; const require = __require(import.meta.url); import { fileURLToPath as __file } from 'node:url'; import { dirname as __dir } from 'node:path'; const __filename = __file(import.meta.url); const __dirname = __dir(__filename);" },
+  // Some packages still expect the names that only CommonJS modules have.
+  banner: {
+    js: [
+      "import { createRequire as doughCreateRequire } from 'node:module';",
+      "import { fileURLToPath as doughPathOf } from 'node:url';",
+      "import { dirname as doughFolderOf } from 'node:path';",
+      'const require = doughCreateRequire(import.meta.url);',
+      'const __filename = doughPathOf(import.meta.url);',
+      'const __dirname = doughFolderOf(__filename);',
+    ].join(' '),
+  },
 });
