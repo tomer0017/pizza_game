@@ -23,6 +23,14 @@ test('two taps open a window, and two taps close it', async ({ enter }) => {
     expect(await windows(p), `closing ${name}`).toEqual([]);
     expect(path(p)).toBe('/');
   }
+  // The same with a mouse.
+  await p.button('הגדרות').dblclick();
+  await wait(300);
+  expect(await windows(p)).toEqual(['הגדרות']);
+  await p.button('סגירה').dblclick();
+  await wait(300);
+  expect(await windows(p)).toEqual([]);
+  expect(path(p)).toBe('/');
   // On another page the second tap must not change the first setting that happens to lie there.
   await tap(p, p.button('צור חדר'), 2);
   await expect(p.page.getByRole('switch', { name: 'ניקוד יריבים גלוי' })).toHaveAttribute('aria-checked', 'false');
@@ -68,6 +76,44 @@ test('a tap beside a window closes it and presses nothing behind it', async ({ e
   // Without a window the same button works.
   await tap(p, p.at('end'));
   await expect.poll(async () => (await p.server.truth(code)).state.seq).toBeGreaterThan(seq);
+});
+
+test('a finger drags an ingredient to the pizza, also after holding it for a while', async ({ enter, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only there a test can move a finger');
+  const p = await enter('אצבע');
+  await p.playNow();
+  await p.server.prepare(p, { moment: 'bake' });
+  const [id, code] = [await p.id(), await p.code()];
+  await tap(p, p.at(`${id}/order`));
+  await expect(p.page.locator('.my-board.open')).toBeVisible();
+  const finger = await p.page.context().newCDPSession(p.page);
+  const middle = async (at: Locator) => {
+    const box = (await at.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const drag = async (from: Locator, to: Locator, hold = 0) => {
+    const [a, b] = [await middle(from), await middle(to)];
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
+    await wait(hold);
+    for (let i = 1; i <= 10; i++) await finger.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x + ((b.x - a.x) * i) / 10, y: a.y + ((b.y - a.y) * i) / 10 }] });
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const placed = async () => (await p.server.truth(code)).state.draft?.placed;
+  const shelf = (ingredient: string) => p.at(`${id}/stock/${ingredient}`);
+  // Dropped somewhere else, it goes back to the shelf. Dropped too early, the game says what comes first.
+  await drag(shelf('dough'), p.at(`${id}/coins`));
+  await drag(shelf('cheese'), p.at('board'));
+  await expect(p.page.locator('.toast')).toHaveText('הוסף בצק');
+  expect(await placed()).toEqual([]);
+  // The second one is picked up while the first is still on its way.
+  await drag(shelf('dough'), p.at('board'));
+  await drag(shelf('sauce'), p.at('board'));
+  await drag(shelf('cheese'), p.at('board'), 900);
+  await expect.poll(placed).toEqual(['dough', 'sauce', 'cheese']);
+  await expect(p.page.locator('.drag-ghost')).toHaveCount(0);
+  // The browser is told not to open its menu for pictures.
+  const menu = await shelf('cheese').evaluate((n) => n.dispatchEvent(new PointerEvent('contextmenu', { bubbles: true, cancelable: true, pointerType: 'touch' })));
+  expect(menu).toBe(false);
 });
 
 test('the Back button closes a window, whatever was opened and closed before', async ({ enter }) => {

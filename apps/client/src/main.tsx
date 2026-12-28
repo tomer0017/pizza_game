@@ -11,13 +11,14 @@ import './lib/friends.ts';
 import { mendPictures } from './lib/art.ts';
 import { enableAudio } from './lib/audio.ts';
 import { finishSignIn, identify, useSession } from './lib/session.ts';
-import { forgiveDoubleTaps } from './lib/taps.ts';
+import { forgiveDoubleTaps, holdWithoutMenu } from './lib/taps.ts';
 import { watchViewport } from './lib/viewport.ts';
 
 watchViewport();
 enableAudio();
 mendPictures();
 forgiveDoubleTaps();
+holdWithoutMenu();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

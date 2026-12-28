@@ -4,6 +4,7 @@ import { errorText, words } from '../i18n/index.ts';
 import { play } from '../lib/audio.ts';
 import { toast } from '../lib/toast.ts';
 import { act } from './act.ts';
+import { carry } from './director.ts';
 import { openPanel, useTable } from './store.ts';
 
 /** What the one big button does at this moment. */
@@ -86,22 +87,26 @@ let line: Promise<unknown> = Promise.resolve();
 const inLine = new Set<IngredientId>();
 
 /**
- * A tap on the shelf puts an ingredient on the pizza. Quick hands are welcome: a tap that comes while the last
- * ingredient is still in the air waits until it has landed. The second half of a double tap does not count.
+ * A tap on the shelf puts an ingredient on the pizza, and so does dragging it there. Quick hands are welcome: what
+ * comes while the last ingredient is still in the air waits until it has landed. The second half of a double tap does
+ * not count.
  */
-export function tapIngredient(id: IngredientId): void {
+export function putIngredient(id: IngredientId, byHand = false): void {
   if (inLine.has(id)) return;
   inLine.add(id);
   line = line
     .then(settled)
-    .then(() => putOn(id))
+    .then(() => putOn(id, byHand))
     .finally(() => inLine.delete(id));
 }
 
-async function putOn(id: IngredientId): Promise<void> {
+async function putOn(id: IngredientId, byHand: boolean): Promise<void> {
   const { view } = useTable.getState();
   if (!view?.legal.yourTurn) return;
-  if (view.legal.add.includes(id)) return void (await act({ type: 'add', ingredient: id }));
+  if (view.legal.add.includes(id)) {
+    carry(byHand ? id : null);
+    return void (await act({ type: 'add', ingredient: id }));
+  }
   if (view.draft) {
     const t = words();
     if (view.draft.placed.includes(id)) toast(t.errors['already-placed']);

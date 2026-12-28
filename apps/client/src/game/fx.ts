@@ -68,6 +68,16 @@ export async function fly({ from, to, node, size, ratio = 1, shrink = 0.5, grow 
   }
 }
 
+/** The end of a drag: what was in the hand sinks into its place, or goes back to where it came from. */
+export function letGo(node: HTMLElement, to: DOMRect): void {
+  if (reducedMotion()) return node.remove();
+  const { x, y } = middle(to);
+  void node
+    .animate([{}, { transform: `translate(${x}px, ${y}px) scale(0.5)`, opacity: 0.3 }], { duration: 190, easing: 'ease-in' })
+    .finished.catch(() => {})
+    .finally(() => node.remove());
+}
+
 /** A few small pieces that burst out of a place. */
 export function burst(at: string | DOMRect | null, className: string, count = 10, reach = 60): void {
   const rect = typeof at === 'string' ? place(at) : at;

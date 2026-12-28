@@ -5,7 +5,8 @@ import { art } from '../lib/art.ts';
 import { Pizza } from '../pizza/Pizza.tsx';
 import { Button, Face } from '../ui/kit.tsx';
 import { act } from './act.ts';
-import { pressPrimary, primaryOf, tapIngredient, wantOrder } from './controls.ts';
+import { pressPrimary, primaryOf, putIngredient, wantOrder } from './controls.ts';
+import { letGo } from './fx.ts';
 import type { Scaled } from './layout.ts';
 import { Cell, Count, customerFrom, inBox, needOf, Order, seedOf, useBusy, useRules, useView } from './parts.tsx';
 import { openPanel, useTable, who } from './store.ts';
@@ -96,12 +97,14 @@ function ShelfCell({ id }: { id: IngredientId }) {
   const view = useView();
   const me = view.players.find((p) => p.id === view.you)!;
   const next = view.legal.add.includes(id);
+  // While a pizza is open, everything in stock can be picked up. Whether it fits is said when it is dropped.
+  const loose = view.legal.yourTurn && view.draft !== null && (me.stock[id] ?? 0) > 0;
   const drag = useRef<{ x: number; y: number; ghost: HTMLElement | null } | null>(null);
   const dragged = useRef(false);
 
   const down = (e: PointerEvent) => {
     dragged.current = false;
-    if (!next || e.button) return;
+    if (!loose || e.button) return;
     drag.current = { x: e.clientX, y: e.clientY, ghost: null };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -123,12 +126,13 @@ function ShelfCell({ id }: { id: IngredientId }) {
     const d = drag.current;
     drag.current = null;
     if (!d?.ghost) return;
-    d.ghost.remove();
     const board = document.querySelector('.my-board');
     board?.classList.remove('drop');
     const r = board?.getBoundingClientRect();
     const slack = 24;
-    if (dropped && r && e.clientX > r.left - slack && e.clientX < r.right + slack && e.clientY > r.top - slack && e.clientY < r.bottom + slack) tapIngredient(id);
+    const there = dropped && r && e.clientX > r.left - slack && e.clientX < r.right + slack && e.clientY > r.top - slack && e.clientY < r.bottom + slack;
+    letGo(d.ghost, there ? r : e.currentTarget.getBoundingClientRect());
+    if (there) putIngredient(id, true);
   };
   return (
     <button
@@ -140,7 +144,7 @@ function ShelfCell({ id }: { id: IngredientId }) {
       onPointerCancel={(e) => end(e, false)}
       onClick={() => {
         // The click that follows a drag is not a tap.
-        if (!dragged.current) tapIngredient(id);
+        if (!dragged.current) putIngredient(id);
         dragged.current = false;
       }}
     >

@@ -181,6 +181,10 @@ const flyTruck = (id: IngredientId, from: string, to: string, ms = 760) => {
   return fly({ from: a, to: b, node: make.truck(art.prop('truck'), art.prop('truck-front'), art.ingredient(id), mirrored), size: 118 * unit(), shrink: 0.5, ms, arc: 0.06, hold: 120 });
 };
 
+/** What the player has carried to the board by hand does not fly there once more. */
+let carried: IngredientId | null = null;
+export const carry = (id: IngredientId | null): void => void (carried = id);
+
 let bannerTimer: ReturnType<typeof setTimeout>;
 function announceTurn(): void {
   play('turn');
@@ -336,9 +340,12 @@ const show: { [T in GameEvent['type']]: (e: Extract<GameEvent, { type: T }>, s: 
     if (!isMe(e.player)) await s.pause(420);
   },
   'ingredient-added': async (e, s) => {
-    const board = isMe(e.player) ? 'board' : 'stage';
-    play('whoosh');
-    await flyIngredient(e.ingredient, cell(e.player, e.ingredient), board, { ms: (isMe(e.player) ? 250 : 330) / s.fast });
+    const mine = isMe(e.player);
+    if (mine && carried === e.ingredient) carry(null);
+    else {
+      play('whoosh');
+      await flyIngredient(e.ingredient, cell(e.player, e.ingredient), mine ? 'board' : 'stage', { ms: (mine ? 250 : 330) / s.fast });
+    }
     s.commit();
     play('pop');
   },
