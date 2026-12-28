@@ -6,6 +6,8 @@ computer players. Hebrew and English, made for phones held sideways, tablets and
 
 Dough District is a working title.
 
+![The table with five players](docs/images/table.jpg)
+
 ## Run it
 
 Node 24 is required (`nvm use`). No database has to be installed: development and tests bring their own PostgreSQL 16.
@@ -20,17 +22,25 @@ npm run simulate   # thousands of games between computer players, checked after 
 
 ## Where things are
 
-| Folder | What it holds |
-| --- | --- |
-| `packages/game-config` | Decks, prices and turn rules. Every balance decision lives here |
-| `packages/game-engine` | The rules as pure functions, plus the computer players. No network, no clock, no UI |
-| `packages/shared` | The messages between client and server, with their validation |
-| `apps/server` | Rooms, live games, accounts and friends: Express, Socket.IO and PostgreSQL |
-| `apps/client` | The game itself: React and Vite |
-| `assets` | Scripts that make all the artwork (Blender) and all the sound. Nothing is taken from anyone else |
-| `tests` | Server integration tests, browser tests and the simulator |
-| `infrastructure` | Provisioning, deployment, rollback and backups |
-| `docs` | Architecture, open questions about the rules, operations and the final report |
+| Folder                 | What it holds                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `packages/game-config` | Decks, prices and turn rules. Every balance decision lives here                                  |
+| `packages/game-engine` | The rules as pure functions, plus the computer players. No network, no clock, no UI              |
+| `packages/shared`      | The messages between client and server, with their validation                                    |
+| `apps/server`          | Rooms, live games, accounts and friends: Express, Socket.IO and PostgreSQL                       |
+| `apps/client`          | The game itself: React and Vite                                                                  |
+| `assets`               | Scripts that make all the artwork (Blender) and all the sound. Nothing is taken from anyone else |
+| `tests`                | Server integration tests, browser tests and the simulator                                        |
+| `infrastructure`       | Provisioning, deployment, rollback and backups                                                   |
+| `docs`                 | Architecture, open questions about the rules, operations and the final report                    |
+
+## More to read
+
+- [Architecture](docs/ARCHITECTURE.md): how a move travels, what is stored, security, tests
+- [Running the live server](docs/OPERATIONS.md): set-up, deployment, going back, backups
+- [Artwork, sound and rights](docs/ASSETS.md)
+- [Rules waiting for a decision](docs/RULES_PENDING.md) (Hebrew): which values are temporary
+- [Final report](docs/FINAL_REPORT.md) (Hebrew): what is finished, how it was tested, what is still open
 
 ## How it stays honest
 

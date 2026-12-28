@@ -29,7 +29,10 @@ const launch = async (type: typeof chromium) => {
   return browser;
 };
 const picture = async (p: Player, name: string) => {
-  if (pictures) await p.page.screenshot({ path: `${pictures}/${name}.jpg`, type: 'jpeg', quality: 82 });
+  if (!pictures) return;
+  // The last topping may still be falling.
+  await p.page.waitForTimeout(800);
+  await p.page.screenshot({ path: `${pictures}/${name}.jpg`, type: 'jpeg', quality: 82 });
 };
 /** What everybody at the table may see: the same on both screens. A rival's score is hidden in this room. */
 const publicOnly = (shown: Record<string, string>) => Object.fromEntries(Object.entries(shown).filter(([key]) => !key.endsWith('/score')));
@@ -151,7 +154,6 @@ test('five sit at one table with all twelve ingredients', async () => {
     // The same moment on larger screens.
     for (const [name, width, height] of [['tablet', 1180, 820], ['desktop', 1440, 810]] as const) {
       await p.page.setViewportSize({ width, height });
-      await p.page.waitForTimeout(800);
       await picture(p, name);
     }
   }

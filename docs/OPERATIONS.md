@@ -101,6 +101,7 @@ that is not set up.
 | --- | --- |
 | "The oven is warming up" for more than a few seconds | `journalctl -u <user> -n 50`: the service does not start |
 | `/api/ready` answers 503 | `systemctl status postgresql` |
+| The server restarted by itself | `journalctl -u <user>-health`: it did not answer. `journalctl -u <user>`: it stopped |
 | Everybody gets "too many requests" | `TRUSTED_PROXIES` must be `1`, or all players look like one |
 | The page works, but games do not connect | The `/socket` part of the web server configuration |
 | A new version made it worse | `infrastructure/rollback.sh` |
