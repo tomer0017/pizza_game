@@ -20,15 +20,27 @@ export const art = {
   back: find('cards/back.webp'),
 } as const;
 
+/** Waiting times before a picture that did not arrive is asked for again: about half a minute together. */
+const AGAIN = [500, 1000, 2000, 4000, 8000, 8000, 8000];
+
+/** Safari holds on to the failed answer as long as the address stays the same, so it is taken away first. */
+const askAgain = (img: HTMLImageElement, src: string) => {
+  img.removeAttribute('src');
+  img.src = src;
+};
+
 const loaded = new Map<string, Promise<HTMLImageElement>>();
 export function loadImage(url: string): Promise<HTMLImageElement> {
   let image = loaded.get(url);
   if (!image) {
     image = new Promise((resolve, reject) => {
       const img = new Image();
+      let tries = 0;
       img.decoding = 'async';
       img.onload = () => resolve(img);
       img.onerror = () => {
+        const wait = AGAIN[tries++];
+        if (wait !== undefined) return void setTimeout(askAgain, wait, img, url);
         loaded.delete(url);
         reject(new Error(`could not load ${url}`));
       };
@@ -37,6 +49,26 @@ export function loadImage(url: string): Promise<HTMLImageElement> {
     loaded.set(url, image);
   }
   return image;
+}
+
+/**
+ * Browsers never ask again for a picture that did not arrive: it stays broken for as long as it is on the screen. A
+ * tunnel, or a restart of the server at the wrong moment, must not leave a customer without a face.
+ */
+export function mendPictures(): void {
+  const tries = new WeakMap<EventTarget, number>();
+  const listen = (event: 'load' | 'error', then: (img: HTMLImageElement) => void) =>
+    document.addEventListener(event, ({ target }) => target instanceof HTMLImageElement && then(target), true);
+  listen('load', (img) => tries.delete(img));
+  listen('error', (img) => {
+    const count = tries.get(img) ?? 0;
+    const { src } = img;
+    if (count >= AGAIN.length) return;
+    tries.set(img, count + 1);
+    setTimeout(() => {
+      if (img.isConnected && img.src === src) askAgain(img, src);
+    }, AGAIN[count]);
+  });
 }
 
 /** Fetches what a game needs while the player is still choosing, so the table appears complete. */

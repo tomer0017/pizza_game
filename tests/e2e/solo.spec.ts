@@ -56,6 +56,23 @@ test.describe('coming back', () => {
     await p.calm();
     expect(await p.shown()).toEqual(before);
   });
+
+  test('pictures that did not arrive are asked for again', async ({ enter }) => {
+    const p = await enter('קליטה חלשה');
+    // Every picture fails twice, as if the server were away for a moment.
+    const asked = new Map<string, number>();
+    await p.page.route(/\/assets\/.+\.(webp|avif)$/, async (route) => {
+      const url = route.request().url();
+      asked.set(url, (asked.get(url) ?? 0) + 1);
+      await (asked.get(url)! > 2 ? route.continue() : route.fulfill({ status: 503 }));
+    });
+    await p.page.reload();
+    await p.playNow();
+    await expect.poll(() => p.missing(), { timeout: 15_000 }).toEqual([]);
+    expect(await p.page.locator('.order canvas.pizza').count()).toBeGreaterThan(0);
+    expect(asked.size).toBeGreaterThan(20);
+    p.forgive(/503/);
+  });
 });
 
 test.describe('a turn', () => {

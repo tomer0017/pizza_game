@@ -10,6 +10,9 @@ const restart = process.env.LIVE_RESTART ? (JSON.parse(process.env.LIVE_RESTART)
 /** Optional: a folder for pictures of the real thing. */
 const pictures = process.env.LIVE_PICTURES;
 
+/** The first test restarts the server; for about two seconds that interrupts the games of the other tests as well. */
+const INTERRUPTED = /WebSocket|status of 50[23]/;
+
 const phone = (name: string) => {
   const { viewport, userAgent, isMobile, hasTouch } = devices[`${name} landscape`]!;
   // For pictures the whole screen, as when the game is opened from the home screen.
@@ -75,7 +78,7 @@ test('two people in two browsers share a table, and the game survives a restart 
     expect(Object.keys(await a.shown())).toHaveLength(Object.keys(before).length + 1);
     await playFor(30_000);
     await sameTable(a, b);
-    for (const p of [a, b]) p.forgive(/WebSocket|socket|502|503|Failed to load resource/i);
+    for (const p of [a, b]) p.forgive(INTERRUPTED);
   }
   expect([...a.problems, ...b.problems]).toEqual([]);
 });
@@ -111,8 +114,7 @@ test('a whole game against the computer ends with a winner, and the player is kn
   await picture(again, 'finish');
   test.info().annotations.push({ type: 'duration', description: `${Math.round((Date.now() - started) / 1000)} s` });
   process.stdout.write(`a whole game at real speed took ${Math.round((Date.now() - started) / 1000)} s\n`);
-  // The restart of the other test interrupts this game too, for about two seconds.
-  if (restart) for (const x of [p, again]) x.forgive(/WebSocket/);
+  if (restart) for (const x of [p, again]) x.forgive(INTERRUPTED);
   expect([...p.problems, ...again.problems]).toEqual([]);
 });
 
@@ -127,7 +129,7 @@ test('friends find each other, and an invitation leads into the same room', asyn
   await expect(a.page.locator('.lobby-seats')).toContainText('אדם');
   // Nobody stays behind in a room that is never played.
   for (const p of [b, a]) await p.button('חזרה').click();
-  if (restart) for (const p of [a, b]) p.forgive(/WebSocket|502|503/);
+  if (restart) for (const p of [a, b]) p.forgive(INTERRUPTED);
   expect([...a.problems, ...b.problems]).toEqual([]);
 });
 
@@ -153,6 +155,8 @@ test('five sit at one table with all twelve ingredients', async () => {
       await picture(p, name);
     }
   }
-  if (restart) p.forgive(/WebSocket/);
+  // Not a face or a pizza is missing, even if the server was away while it was on its way.
+  await expect.poll(() => p.missing()).toEqual([]);
+  if (restart) p.forgive(INTERRUPTED);
   expect(p.problems).toEqual([]);
 });

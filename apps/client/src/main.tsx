@@ -8,12 +8,14 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App.tsx';
 import './game/act.ts';
 import './lib/friends.ts';
+import { mendPictures } from './lib/art.ts';
 import { enableAudio } from './lib/audio.ts';
 import { finishSignIn, identify, useSession } from './lib/session.ts';
 import { watchViewport } from './lib/viewport.ts';
 
 watchViewport();
 enableAudio();
+mendPictures();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

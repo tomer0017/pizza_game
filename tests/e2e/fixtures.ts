@@ -188,6 +188,16 @@ export class Player {
     await this.page.waitForFunction(() => document.querySelector('.table:not(.intro)') && !document.querySelector('.spot, .banner, .kitchen, .fx:not(.drag-ghost)'));
   }
 
+  /** Pictures that should be on the screen and are not. */
+  missing(): Promise<string[]> {
+    return this.page.evaluate(() => {
+      const pictures = [...document.images].filter((i) => i.getAttribute('src') && !(i.complete && i.naturalWidth)).map((i) => i.src);
+      // A pizza is drawn from several pictures. In its middle there is always something.
+      const pizzas = [...document.querySelectorAll<HTMLCanvasElement>('.order canvas.pizza')].filter((c) => !c.getContext('2d')!.getImageData(c.width / 2, c.height / 2, 1, 1).data[3]);
+      return [...pictures, ...pizzas.map(() => 'a pizza')];
+    });
+  }
+
   /** What this screen shows of everybody's things: stock, supplier numbers, coins and cards. */
   shown(): Promise<Record<string, string>> {
     return this.page.evaluate(() => {
