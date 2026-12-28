@@ -69,7 +69,9 @@ test('a tap beside a window closes it and presses nothing behind it', async ({ e
   const { seq } = (await p.server.truth(code)).state;
   for (const behind of [p.at('end'), p.at('shop'), p.page.locator('.c-hand')]) {
     await p.button('תפריט').click();
-    await expect(p.dialog('תפריט')).toBeVisible();
+    // Without pressing, this waits until the window has come to rest. In the first hundredths of a second Safari takes a
+    // tap beside a moving window for one on it, and nobody is that fast.
+    await p.button('סגירה').click({ trial: true });
     await tap(p, behind);
     await expect.poll(() => windows(p)).toEqual([]);
     expect((await p.server.truth(code)).state.seq, 'nothing was done in the game').toBe(seq);
