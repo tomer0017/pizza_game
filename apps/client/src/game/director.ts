@@ -19,8 +19,6 @@ const queue: GameUpdate[] = [];
 let running = false;
 /** Goes up when the table is replaced, so that animations of the old one no longer touch it. */
 let scene = 0;
-/** One per update; flights that land late do not change the numbers of the next one. */
-let batch = 0;
 /** Waiting for the table to show this state of the game. */
 let expected = 0;
 
@@ -51,7 +49,6 @@ function windowIn(view: GameView): Panel | null {
 /** Shows a state without a story: after opening the page, after a lost connection and at the start of a game. */
 function begin(update: GameUpdate): void {
   scene++;
-  batch++;
   queue.length = 0;
   clearFx();
   const same = get().gameId === update.gameId;
@@ -77,7 +74,6 @@ function begin(update: GameUpdate): void {
 /** Takes over an update that nobody was there to watch, or that has been waiting for too long. */
 function skip({ view, events }: GameUpdate): void {
   const rolled = events.findLast((e) => e.type === 'dice-rolled');
-  batch++;
   set((s) => ({ dice: { ...s.dice, values: rolled?.dice ?? s.dice.values, rolling: false }, lit: null, spot: null, panel: windowIn(view) }));
   apply(view);
   sayWhoseTurn();
@@ -98,7 +94,6 @@ async function opening(mine: number, view: GameView): Promise<void> {
 
 export function reset(): void {
   scene++;
-  batch++;
   queue.length = 0;
   clearFx();
   set({ ...emptyTable }, true);
@@ -138,10 +133,9 @@ function apply(view: GameView, air: Record<string, number> = {}): void {
 
 async function present(update: GameUpdate, fast: number): Promise<void> {
   const mine = scene;
-  const id = ++batch;
   const before = get().view!;
   let committed = false;
-  const stage: Stage = {
+  const stage: Omit<Stage, 'land'> = {
     before,
     after: update.view,
     fast,
@@ -151,20 +145,23 @@ async function present(update: GameUpdate, fast: number): Promise<void> {
       committed = true;
       apply(update.view, air);
     },
-    land(key, amount, sound) {
-      if (batch !== id || scene !== mine) return;
-      set((s) => ({ air: { ...s.air, [key]: (s.air[key] ?? 0) + amount }, flash: { ...s.flash, [key]: Date.now() } }));
-      if (sound) play(sound);
-    },
     pause: (ms) => wait(ms / fast),
   };
   for (const event of update.events) {
     if (scene !== mine) return;
+    let over = false;
+    const land: Stage['land'] = (key, amount, sound) => {
+      if (over || scene !== mine) return;
+      set((s) => ({ air: { ...s.air, [key]: (s.air[key] ?? 0) + amount }, flash: { ...s.flash, [key]: Date.now() } }));
+      if (sound) play(sound);
+    };
     // The server waits for showTime before a computer player moves again, so no scene may take longer.
-    await Promise.race([(show[event.type] as (e: GameEvent, s: Stage) => Promise<void> | void)(event, stage), wait((showTime(event) + 60) / fast)]);
+    await Promise.race([(show[event.type] as (e: GameEvent, s: Stage) => Promise<void> | void)(event, { ...stage, land }), wait((showTime(event) + 60) / fast)]);
+    // On a slow device something may still be in the air. From here on it counts as landed, and not once more when it does.
+    over = true;
+    if (committed && scene === mine) set({ air: {} });
   }
   stage.commit();
-  if (scene === mine) set({ air: {} });
 }
 
 const say = (caption: string): void => set({ caption });
@@ -407,8 +404,11 @@ const show: { [T in GameEvent['type']]: (e: Extract<GameEvent, { type: T }>, s: 
     burst(customer, 'fx-spark', 12, 80 * unit());
     const coins = `${e.player}/coins`;
     const score = `${e.player}/score`;
-    void fly({ from: customer, to: score, node: make.picture(art.prop('star')), size: 46 * unit(), shrink: 0.5, spin: 360, ms: 620, delay: 160 }).then(() => s.land(score, 1));
-    await flyCoins(e.paid, customer, coins, (n) => s.land(coins, n, 'coin'));
+    // Both have to land before the next customer comes: the numbers of the server that arrive then include them already.
+    await Promise.all([
+      fly({ from: customer, to: score, node: make.picture(art.prop('star')), size: 46 * unit(), shrink: 0.5, spin: 360, ms: 620, delay: 160 }).then(() => s.land(score, 1)),
+      flyCoins(e.paid, customer, coins, (n) => s.land(coins, n, 'coin')),
+    ]);
   },
   'customer-arrived': async (_e, s) => {
     s.commit();

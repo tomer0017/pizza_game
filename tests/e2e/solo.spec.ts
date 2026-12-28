@@ -145,6 +145,64 @@ test.describe('a turn', () => {
     await expect(p.at(`${id}/stock/cheese`).locator('.count')).toHaveText(String((before.stock.cheese ?? 0) + 1));
   });
 
+  for (const slow of [1, 4])
+    test(`nothing that flies is counted twice${slow > 1 ? ', not even on a device that cannot keep up' : ''}`, async ({ enter }) => {
+      const p = await enter('סופרת');
+      // The table does not wait forever for its animations. On a slow device they land after it has moved on.
+      await p.page.evaluate((slow) => {
+        const { animate } = Element.prototype;
+        Element.prototype.animate = function (frames, options) {
+          const how = typeof options === 'number' ? { duration: options } : { ...options };
+          return animate.call(this, frames, { ...how, duration: Number(how.duration ?? 0) * slow });
+        };
+      }, slow);
+      await p.playNow();
+      const id = await p.id();
+      /** Every number that appears in one place of the table, frame by frame, until all has landed. */
+      const numbers = async (place: string, press: () => Promise<unknown>) => {
+        const at = `[data-at="${id}/${place}"] .count`;
+        const before = await p.page.locator(at).textContent();
+        await p.page.evaluate((at) => {
+          const seen: string[] = [];
+          Object.assign(window, { seen });
+          const look = () => {
+            const n = document.querySelector(at)?.textContent;
+            if (n && n !== seen.at(-1)) seen.push(n);
+            requestAnimationFrame(look);
+          };
+          look();
+        }, at);
+        await press();
+        await expect(p.page.locator(at)).not.toHaveText(before!);
+        await expect(p.page.locator('.fx')).toHaveCount(0);
+        await p.page.waitForTimeout(800);
+        return p.page.evaluate(() => (window as unknown as { seen: string[] }).seen.map(Number));
+      };
+
+      const mine = async () => (await p.server.truth(await p.code())).state.players.find((x) => x.id === id)!;
+      await p.server.prepare(p, { moment: 'seven' });
+      const { cheese = 0 } = (await mine()).stock;
+      const seen = { cheese: await numbers('stock/cheese', () => p.dialog().getByRole('button', { name: 'גבינה' }).click()), score: [0], coins: [0] };
+      for (const place of ['score', 'coins'] as const) {
+        await p.server.prepare(p, { moment: 'bake' });
+        await p.at(`${id}/order`).click();
+        await expect(p.primary).toHaveText(/^הוסף/);
+        while (/^הוסף/.test((await p.primary.textContent())!)) {
+          const label = await p.primary.textContent();
+          await p.primary.click();
+          await expect(p.primary).not.toHaveText(label!);
+        }
+        seen[place] = await numbers(place, () => p.primary.click());
+      }
+      const { served, coins } = await mine();
+      expect(seen).toEqual({
+        cheese: [cheese, cheese + 1],
+        score: [served.length - 1, served.length],
+        // Coin by coin, never down again and never above what there is.
+        coins: [...new Set(seen.coins.filter((n) => n < coins))].sort((a, b) => a - b).concat(coins),
+      });
+    });
+
   test('the shop sells a supplier, a number and a card', async ({ enter }) => {
     const p = await enter('קונה');
     await p.playNow();
