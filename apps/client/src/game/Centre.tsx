@@ -118,10 +118,13 @@ export function RivalKitchen({ box }: { box: Scaled }) {
   );
 }
 
-/** What everybody should look at for a moment: a card that was played, or whose turn it is. */
+/**
+ * What everybody should look at for a moment: a card that was played, or whose turn it is. Both show above an open
+ * window. Only whoever is in the menu is busy with something else, and is not shown the cards.
+ */
 export function Spotlight() {
   const rules = useRules();
-  const spot = useTable((s) => s.spot);
+  const spot = useTable((s) => (s.spot?.kind === 'card' && s.panel?.kind === 'menu' ? null : s.spot));
   return (
     <AnimatePresence>
       {spot?.kind === 'card' && (

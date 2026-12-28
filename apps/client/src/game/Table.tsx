@@ -111,6 +111,8 @@ function useKeyboard(): void {
     const keys = (e: KeyboardEvent) => {
       const { panel, view } = useTable.getState();
       if (panel || !view || useNav.getState().sheet || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      // A question that must be answered first has the keyboard for itself.
+      if (view.legal.seven || view.legal.choose || view.legal.trade.answer) return;
       const on = document.activeElement;
       if (on && on !== document.body && on.matches('button, input') && (e.key === ' ' || e.key === 'Enter')) return;
       const main = view.legal.yourTurn && view.turn.phase === 'main';

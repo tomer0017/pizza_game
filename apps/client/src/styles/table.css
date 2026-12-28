@@ -1254,7 +1254,8 @@
 
 .spot {
   position: absolute;
-  z-index: 20;
+  /* Above an open window: whoever reads their cards still sees what a rival plays. */
+  z-index: 45;
   left: 50%;
   top: 44%;
   display: grid;
@@ -1296,7 +1297,7 @@
 }
 .banner {
   position: absolute;
-  z-index: 20;
+  z-index: 45;
   left: 0;
   right: 0;
   top: 36%;

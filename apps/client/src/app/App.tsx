@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { useWords } from '../i18n/index.ts';
 import { art } from '../lib/art.ts';
@@ -51,7 +51,7 @@ export function App() {
   const Current = sheet && SHEETS[sheet];
   const atTable = screen === 'room' && room && room.status !== 'lobby' && hasGame;
   return (
-    <>
+    <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
       {!atTable && (
         <picture className="street">
           <source srcSet={art.file('scenes/street.avif')} type="image/avif" />
@@ -82,7 +82,7 @@ export function App() {
       <Invites />
       <Connection />
       <Toasts />
-    </>
+    </MotionConfig>
   );
 }
 

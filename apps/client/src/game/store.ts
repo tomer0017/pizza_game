@@ -48,6 +48,15 @@ export const useTable = create<TableState>(() => emptyTable);
 
 export const openPanel = (panel: Panel | null): void => useTable.setState({ panel });
 
+/** Windows for doing something on one's own turn. The others are for looking and may stay open while the table goes on. */
+const FOR_ACTING: readonly Panel['kind'][] = ['shop', 'bank', 'trade', 'orders'];
+
+/**
+ * The window that stays when the turn passes. Whoever is asked to do something needs the table, so then only the menu
+ * stays: it must never disappear under a finger that is about to leave the game or to turn the sound off.
+ */
+export const staysOpen = (panel: Panel | null, mine: boolean): Panel | null => (panel && (mine ? panel.kind === 'menu' : !FOR_ACTING.includes(panel.kind)) ? panel : null);
+
 export const nameOf = (player: { name: string; avatar: string; bot: unknown }, locale = usePrefs.getState().locale): string => {
   const known = BOT_NAMES[player.avatar as AvatarId];
   // Computer players are called by their name in the language of whoever looks at them.

@@ -6,7 +6,7 @@ import { art } from '../lib/art.ts';
 import { play, type Sound } from '../lib/audio.ts';
 import { reducedMotion } from '../lib/prefs.ts';
 import { burst, clearFx, fly, make, place, wait } from './fx.ts';
-import { emptyTable, useTable, who } from './store.ts';
+import { emptyTable, staysOpen, useTable, who, type Panel } from './store.ts';
 
 /**
  * Turns what the server says has happened into what the player sees. Updates wait in a queue; each one is played event by
@@ -41,6 +41,12 @@ export function receive(update: GameUpdate): void {
   if (!running) void run();
 }
 
+/** The window that is still of use when the table jumps to this state. */
+function windowIn(view: GameView): Panel | null {
+  const { panel, view: before } = get();
+  return before?.turn.number === view.turn.number ? panel : staysOpen(panel, view.turn.player === view.you);
+}
+
 /** Shows a state without a story: after opening the page, after a lost connection and at the start of a game. */
 function begin(update: GameUpdate): void {
   scene++;
@@ -59,11 +65,21 @@ function begin(update: GameUpdate): void {
     turnEndsAt: update.clock.turnEndsAt,
     tradeEndsAt: update.clock.tradeEndsAt,
     dice: { values: view.turn.dice, rolling: false, roll: 0 },
-    panel: same ? get().panel : null,
+    panel: same ? windowIn(view) : null,
     intro: fresh,
   });
   expected = 0;
   if (fresh) void opening(scene, view);
+  else sayWhoseTurn();
+}
+
+/** Takes over an update that nobody was there to watch, or that has been waiting for too long. */
+function skip({ view, events }: GameUpdate): void {
+  const rolled = events.findLast((e) => e.type === 'dice-rolled');
+  batch++;
+  set((s) => ({ dice: { ...s.dice, values: rolled?.dice ?? s.dice.values, rolling: false }, lit: null, spot: null, panel: windowIn(view) }));
+  apply(view);
+  sayWhoseTurn();
 }
 
 async function opening(mine: number, view: GameView): Promise<void> {
@@ -93,14 +109,8 @@ async function run(): Promise<void> {
     while (queue.length) {
       const behind = queue.reduce((sum, u) => sum + u.events.reduce((s, e) => s + showTime(e), 0), 0);
       const update = queue.shift()!;
-      if (document.hidden || behind > TOO_LATE) {
-        batch++;
-        apply(update.view);
-        const over = update.events.find((e) => e.type === 'game-finished');
-        if (over) set({ spot: null, serving: null });
-        continue;
-      }
-      await present(update, behind > HURRY ? 2 : 1);
+      if (document.hidden || behind > TOO_LATE) skip(update);
+      else await present(update, behind > HURRY ? 2 : 1);
     }
   } finally {
     running = false;
@@ -160,6 +170,15 @@ const say = (caption: string): void => set({ caption });
 const itemsOf = (stock: Partial<Record<IngredientId, number>>) => (Object.entries(stock) as [IngredientId, number][]).filter(([, n]) => n > 0);
 const nameOfIngredient = (id: IngredientId) => words().ingredients[id];
 const isMe = (id: PlayerId) => get().view?.you === id;
+const turnOf = (id: PlayerId) => (isMe(id) ? words().game.yourTurn : words().game.turnOf(who(id)));
+const sayWhoseTurn = (): void => {
+  const { status, turn } = get().view!;
+  say(status === 'playing' ? turnOf(turn.player) : '');
+};
+/** The table is needed now, by these players at least. Everybody else may go on looking at what they have open. */
+const clearFor = (...players: PlayerId[]): void => {
+  if (players.some(isMe)) set((s) => ({ panel: staysOpen(s.panel, true) }));
+};
 const cell = (player: PlayerId, ingredient: IngredientId) => `${player}/stock/${ingredient}`;
 
 const ingredientCard = (id: IngredientId) => make.ingredient(art.ingredient(id), nameOfIngredient(id));
@@ -213,10 +232,10 @@ const dim = (ms: number): void => void (litTimer = setTimeout(() => set({ lit: n
 const show: { [T in GameEvent['type']]: (e: Extract<GameEvent, { type: T }>, s: Stage) => Promise<void> | void } = {
   'game-started': () => {},
   'turn-started': async (e, s) => {
-    set({ panel: null });
+    set((t) => ({ panel: staysOpen(t.panel, isMe(e.player)) }));
     s.commit();
     if (isMe(e.player)) announceTurn();
-    else say(words().game.turnOf(who(e.player)));
+    else say(turnOf(e.player));
     await s.pause(340);
   },
   'turn-skipped': async (e, s) => {
@@ -309,7 +328,7 @@ const show: { [T in GameEvent['type']]: (e: Extract<GameEvent, { type: T }>, s: 
     await s.pause(380);
   },
   'trade-accepted': async (e, s) => {
-    set({ panel: null });
+    clearFor(e.from, e.to);
     say(words().said.agreed(who(e.from), who(e.to)));
     const goods = [...itemsOf(e.give).map(([id, n]) => [e.from, e.to, id, n] as const), ...itemsOf(e.get).map(([id, n]) => [e.to, e.from, id, n] as const)];
     const air: Record<string, number> = {};
@@ -354,7 +373,8 @@ const show: { [T in GameEvent['type']]: (e: Extract<GameEvent, { type: T }>, s: 
   'pizza-served': async (e, s) => {
     const mine = isMe(e.player);
     const customer = e.target === 'central' ? 'central' : `${e.player}/order`;
-    set({ serving: { player: e.player, target: e.target }, panel: null });
+    clearFor(e.player);
+    set({ serving: { player: e.player, target: e.target } });
     say(words().said.served(who(e.player), e.paid));
     play('sizzle');
     await s.pause(reducedMotion() ? 250 : 620);
@@ -386,7 +406,8 @@ const show: { [T in GameEvent['type']]: (e: Extract<GameEvent, { type: T }>, s: 
   },
   'card-played': async (e, s) => {
     const rules = get().rules!;
-    set({ spot: { kind: 'card', card: e.card, by: e.player, ...(e.rival && { rival: e.rival }), ...(e.ingredient && { ingredient: e.ingredient }) }, panel: null });
+    clearFor(e.player);
+    set({ spot: { kind: 'card', card: e.card, by: e.player, ...(e.rival && { rival: e.rival }), ...(e.ingredient && { ingredient: e.ingredient }) } });
     const { title } = words().cards[cardOf(rules, e.card).kind];
     say(words().said.played(who(e.player), title));
     play('card');

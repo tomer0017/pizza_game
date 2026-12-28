@@ -83,19 +83,38 @@ test.describe('losing the connection', () => {
   });
 });
 
-test('a tab in the background catches up without a film about the past', async ({ enter }) => {
-  const { players, code } = await gather(enter, ['ברקע', 'משחקת']);
-  const [hidden, other] = players as [Player, Player];
-  const hide = (on: boolean) =>
-    hidden.page.evaluate((on) => {
-      Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (on ? 'hidden' : 'visible') });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, on);
-  await hidden.server.prepare(other, { moment: 'main', from: 8 });
-  await hide(true);
-  const now = (await other.server.truth(code)).state.turn.number;
-  await other.play(async () => (await other.server.truth(code)).state.turn.number > now);
-  await hide(false);
-  await expectSameTable(other.server, code, players);
+/** Lets the page believe that its tab is out of sight. */
+const hide = (p: Player, on: boolean) =>
+  p.page.evaluate((on) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (on ? 'hidden' : 'visible') });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, on);
+
+test.describe('a tab in the background', () => {
+  test('catches up without a film about the past', async ({ enter }) => {
+    const { players, code } = await gather(enter, ['ברקע', 'משחקת']);
+    const [hidden, other] = players as [Player, Player];
+    await hidden.server.prepare(other, { moment: 'main', from: 8 });
+    await hide(hidden, true);
+    const now = (await other.server.truth(code)).state.turn.number;
+    await other.play(async () => (await other.server.truth(code)).state.turn.number > now);
+    await hide(hidden, false);
+    await expectSameTable(other.server, code, players);
+    await expect(hidden.page.locator('.caption')).toHaveText('התור שלך!');
+  });
+
+  test('finds the dice at rest when it comes back in the middle of a roll', async ({ enter }) => {
+    const p = await enter('מציצה');
+    await p.playNow();
+    await p.server.prepare(p, { moment: 'roll', from: 6 });
+    // In this order, so that the answer surely arrives while nobody is looking.
+    await hide(p, true);
+    await p.primary.click();
+    await expect(p.page.locator('.controls')).not.toHaveAttribute('data-kind', 'roll');
+    const [a, b] = (await p.server.truth(await p.code())).state.turn.dice!;
+    await hide(p, false);
+    await expect(p.page.locator('.total')).toHaveText(String(a + b));
+    await expect(p.page.locator('.die.rolling')).toHaveCount(0);
+  });
 });

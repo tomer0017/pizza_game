@@ -32,6 +32,19 @@ test('a whole turn without a mouse', async ({ enter }) => {
   expect(before.seq).toBeGreaterThan(0);
 });
 
+test('a question has the keyboard for itself', async ({ enter }) => {
+  const p = await enter('מקלדת');
+  await p.playNow();
+  await p.server.prepare(p, { moment: 'seven' });
+  const question = p.dialog('יצא 7! מה לקחת?');
+  await expect(question).toBeVisible();
+  // Nothing opens behind it that would come to light with the answer.
+  for (const key of ['Escape', 'c', 's']) await p.page.keyboard.press(key);
+  await question.getByRole('button', { name: 'מטבע אחד' }).click();
+  await expect(p.at('end')).toBeEnabled();
+  await expect(p.dialog()).toHaveCount(0);
+});
+
 test('windows keep the keyboard inside and give it back', async ({ enter }) => {
   const p = await enter('מקלדת');
   const { keyboard } = p.page;

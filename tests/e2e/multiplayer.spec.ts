@@ -173,6 +173,46 @@ test.describe('at the table', () => {
     await expectSameTable(seller.server, code, players);
   });
 
+  test('a window for looking stays open while the others play', async ({ enter }) => {
+    const { players, code } = await gather(enter, ['קוראת', 'משחק', 'ממשיכה']);
+    const ids = await Promise.all(players.map((p) => p.id()));
+    // They came in at the same moment, so their chairs may stand in any order.
+    const seats = (await players[0]!.server.truth(code)).seats.map((s) => players[ids.indexOf(s.id)]!);
+    const [reader, first, second] = seats as [Player, Player, Player];
+    /** Plays a turn to its end, until everybody has seen whose turn comes next. */
+    const finish = async (p: Player, next: Player) => {
+      const { number } = (await p.server.truth(code)).state.turn;
+      await p.play(async () => (await p.server.truth(code)).state.turn.number > number);
+      const id = await next.id();
+      for (const x of rivalsOf(players, next)) await expect(x.at(`${id}/seat`)).toHaveClass(/active/);
+      await expect.poll(() => next.isMyTurn()).toBe(true);
+    };
+    // Nobody's pizzeria is closed, or their turn would be left out.
+    let from = 8;
+    do await first.server.prepare(first, { moment: 'main', from: from++ });
+    while ((await first.server.truth(code)).state.players.some((p) => p.closed));
+    await reader.button('תפריט').click();
+    await reader.dialog('תפריט').getByRole('button', { name: 'יציאה מהמשחק' }).click();
+    const leave = reader.dialog('יציאה מהמשחק');
+    await finish(first, second);
+    await expect(leave).toBeVisible();
+    await leave.getByRole('button', { name: 'ממשיכים לשחק' }).click();
+
+    // Two people look at something. The next turn is for one of them, and that table is cleared.
+    await reader.button(`הפיצרייה של ${first.name}`).click();
+    await expect(reader.dialog(first.name)).toBeVisible();
+    await first.page.locator('.c-hand').click();
+    await finish(second, reader);
+    await expect(reader.dialog()).toHaveCount(0);
+    await expect(first.dialog('הקלפים שלי')).toBeVisible();
+
+    // The menu stays even then, and the call to play shows above it.
+    await first.close();
+    await first.button('תפריט').click();
+    await finish(reader, first);
+    await expect(first.dialog('תפריט')).toBeVisible();
+  });
+
   test('without trading there is no way to trade', async ({ enter }) => {
     const { players } = await gather(enter, ['א', 'ב'], { trading: false });
     for (const p of players) {
