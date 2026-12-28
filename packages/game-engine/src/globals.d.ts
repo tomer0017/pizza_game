@@ -1,2 +1,5 @@
-/** Part of every browser and of Node, but in no ECMAScript library file. */
-declare function structuredClone<T>(value: T): T;
+/** Part of every JavaScript runtime the engine runs in, but not of the language library it is compiled against. */
+declare global {
+  function structuredClone<T>(value: T): T;
+}
+export {};

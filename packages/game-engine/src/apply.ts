@@ -1,3 +1,4 @@
+import type {} from './globals.d.ts';
 import { BASE_INGREDIENTS, isBase, type BotLevel, type IngredientId, type Ruleset } from '@dough/game-config';
 import { RuleError, refuse, type CardPicks, type GameAction, type RuleErrorCode } from './actions.ts';
 import { CARD_RULES, isDuplicate, resolvePicks } from './cards.ts';

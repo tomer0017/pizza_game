@@ -21,10 +21,12 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
-    "simulate": "tsx tests/simulation/run.ts"
+    "simulate": "tsx tests/simulation/run.ts",
+    "assets": "node assets/build.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "embedded-postgres": "^16.15.0-beta.19",
@@ -41,6 +43,7 @@
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
-    "@embedded-postgres/darwin-arm64@16.15.0-beta.19": true
+    "@embedded-postgres/darwin-arm64@16.15.0-beta.19": true,
+    "@embedded-postgres/linux-x64@16.15.0-beta.19": true
   }
 }

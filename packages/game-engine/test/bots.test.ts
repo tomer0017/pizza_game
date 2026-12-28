@@ -1,7 +1,7 @@
 import { BOT_SETTINGS, type BotLevel, type Edition } from '@dough/game-config';
 import { describe, expect, it } from 'vitest';
 import { applyAction, brokenInvariants, createGame, decide, newMemory, nextUint, seedRng, viewFor } from '../src/index.ts';
-
+import { CLASSIC_RULES as CLASSIC, EXPANDED_RULES as EXPANDED } from '@dough/game-config';
 function play(edition: Edition, levels: BotLevel[], seed: string) {
   const { rules, state: first } = setup(edition, levels, seed);
   let state = first;
@@ -25,7 +25,6 @@ function setup(edition: Edition, levels: BotLevel[], seed: string) {
   const rules = edition === 'classic' ? CLASSIC : EXPANDED;
   return { rules, state: createGame(rules, levels.map((bot, i) => ({ id: `p${i}`, name: '', avatar: '', bot })), seed).state };
 }
-import { CLASSIC_RULES as CLASSIC, EXPANDED_RULES as EXPANDED } from '@dough/game-config';
 
 describe('computer players', () => {
   it.each([2, 3, 4, 5])('finish complete games of %i with legal moves only', (count) => {

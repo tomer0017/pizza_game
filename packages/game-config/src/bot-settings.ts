@@ -20,14 +20,16 @@ export const BOT_SETTINGS: Record<BotLevel, BotSettings> = {
   hard: { oversight: 0, plansAhead: true, usesExchanges: true, tradeOffers: 2, tradeMargin: 0.25, picksTargets: true },
 };
 
-/** Milliseconds between the visible steps of a bot, so that people can follow but never have to wait long. */
-export const BOT_PACING = {
-  beforeRoll: 700,
-  afterRoll: 2100,
-  perIngredient: 330,
-  beforeServe: 650,
-  afterServe: 1500,
-  action: 900,
-  tradeAnswer: 1500,
-  endTurn: 450,
+/**
+ * Milliseconds a bot waits before a move, on top of the time the table needs to show the previous one. Long enough to
+ * follow, short enough that nobody waits for a computer.
+ */
+export const BOT_THINKS: Record<'roll' | 'seven' | 'add' | 'serve' | 'end-turn' | 'trade' | 'other', number> = {
+  roll: 450,
+  seven: 600,
+  add: 40,
+  serve: 350,
+  'end-turn': 250,
+  trade: 1200,
+  other: 500,
 };

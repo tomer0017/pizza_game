@@ -20,6 +20,7 @@ export const INGREDIENTS = [
 ] as const satisfies readonly { id: string; kind: 'base' | 'topping'; edition: Edition; supply: number }[];
 
 export type IngredientId = (typeof INGREDIENTS)[number]['id'];
+export const INGREDIENT_IDS: IngredientId[] = INGREDIENTS.map((i) => i.id);
 
 /** The three ingredients of every pizza, in the order in which they go on it. */
 export const BASE_INGREDIENTS = ['dough', 'sauce', 'cheese'] as const satisfies readonly IngredientId[];

@@ -18,6 +18,8 @@ export interface PlayerPublic {
   cards: number;
   /** Satisfied customers, or null while the room keeps the rivals' scores secret. */
   score: number | null;
+  /** The satisfied customers themselves, shown when the game is over. */
+  served: string[] | null;
   stats: PlayerStats | null;
 }
 
@@ -69,6 +71,7 @@ export function viewFor(rules: Ruleset, state: GameState, viewer: PlayerId, opti
         closed: p.closed,
         cards: p.hand.length,
         score: open ? score(p) : null,
+        served: over ? p.served : null,
         stats: over ? p.stats : null,
       };
     }),
