@@ -27,6 +27,8 @@ export class GameServer {
     this.url = url;
   }
   static start = async (env: Record<string, string> = {}) => new GameServer((await order<{ url: string }>('/start', { env })).url);
+  /** A server that runs somewhere else, such as the live one. Nothing but its pages can be used. */
+  static at = (url: string) => new GameServer(url);
   stop = () => order('/stop', { url: this.url });
   restart = () => order('/restart', { url: this.url });
   truth = (code: string) => order<Truth>('/truth', { url: this.url, code });
@@ -113,6 +115,11 @@ export class Player {
   id = async () => (this.known ??= (await this.me())!.id);
   async code(): Promise<string> {
     return (await order<{ code: string }>('/room-of', { url: this.server.url, userId: await this.id() })).code;
+  }
+
+  async openProfile(): Promise<Locator> {
+    await this.button('פרופיל').click();
+    return this.dialog('הפרופיל שלי');
   }
 
   // ------------------------------------------------------------- rooms
@@ -273,7 +280,26 @@ export async function gather(enter: Enter, names: string[], room: Parameters<Pla
   return { players, code };
 }
 
-type Enter = (name: string, setup?: Setup & { browser?: Browser; server?: GameServer }) => Promise<Player>;
+/** Two people become friends through the screens: one asks by username, the other agrees. Both lists stay open. */
+export async function befriend(a: Player, b: Player): Promise<void> {
+  // Everybody needs a name before others can find them.
+  for (const p of [a, b]) {
+    const profile = await p.openProfile();
+    await profile.getByLabel('שם במשחק').fill(p.name);
+    await profile.getByLabel('שם במשחק').press('Enter');
+    await expect.poll(async () => (await p.me())?.name).toBe(p.name);
+    await p.button('סגירה').click();
+  }
+  await a.button(/^חברים/).click();
+  await a.page.getByLabel('הוספת חבר').fill((await b.me())!.username);
+  await a.button('שליחת בקשה').click();
+  // The request arrives without a reload.
+  await b.button('חברים (1)').click();
+  await b.dialog('חברים').locator('.friend', { hasText: a.name }).getByRole('button', { name: 'אישור' }).click();
+  for (const [p, q] of [[a, b], [b, a]] as const) await expect(p.dialog('חברים').locator('.friend', { hasText: q.name })).toContainText('מחובר');
+}
+
+export type Enter = (name: string, setup?: Setup & { browser?: Browser; server?: GameServer }) => Promise<Player>;
 
 export const test = base.extend<{ enter: Enter }, { speed: number; server: GameServer }>({
   /** How much faster than in reality the computer players and the clocks are. */

@@ -148,7 +148,8 @@ crash can lose at most the last moment before it.
 | Server | `npm run test:integration` | Real sockets, a real database: games, rooms, accounts, security, restarts |
 | Browsers | `npm run test:e2e` | Whole games on screens, up to five people, every device size, accessibility |
 | Simulation | `npm run simulate -- --games 1000` | Thousands of games between computer players, checked after every action |
-| Live | `node infrastructure/verify.mjs <address>` | A running server, from the certificate to a game between two guests |
+| Live, quick | `node infrastructure/verify.mjs <address>` | A running server, from the certificate to a game between two guests |
+| Live, thorough | `infrastructure/check-live.sh` | Two browsers at one table, a whole game at real speed, coming back, a restart in the middle |
 
 The browser tests put the table into a chosen moment through a control server that exists only in `tests/e2e`; the real
 server has no such door.

@@ -1,16 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Player } from './fixtures.ts';
+import { befriend, expect, test, type Enter, type Player } from './fixtures.ts';
 
 const address = () => `${randomUUID().slice(0, 8)}@example.com`;
-const openProfile = async (p: Player) => {
-  await p.button('פרופיל').click();
-  return p.dialog('הפרופיל שלי');
-};
-
 test.describe('a guest', () => {
   test('is known again after a reload, in another tab and on the next day', async ({ enter }) => {
     const p = await enter('אורחת');
-    const profile = await openProfile(p);
+    const profile = await p.openProfile();
     await profile.getByLabel('שם במשחק').fill('השפית נועה');
     await profile.getByLabel('שם במשחק').press('Enter');
     await expect(p.page.locator('.toast')).toHaveText('נשמר');
@@ -48,7 +43,7 @@ test.describe('an account', () => {
     await p.playNow();
     const guest = (await p.me())!;
     await p.page.goto('/');
-    await (await openProfile(p)).getByRole('link', { name: 'כניסה עם Google' }).click();
+    await (await p.openProfile()).getByRole('link', { name: 'כניסה עם Google' }).click();
     await p.page.getByLabel('Name').fill('Google Name');
     await p.page.getByLabel('Email').fill(mail);
     await p.button('Continue').click();
@@ -57,16 +52,16 @@ test.describe('an account', () => {
     expect(await p.me()).toMatchObject({ id: guest.id, name: guest.name, guest: false, email: mail });
     // The running game is still there.
     await expect(p.button('חזרה למשחק')).toBeVisible();
-    await expect(await openProfile(p)).toContainText(mail);
+    await expect(await p.openProfile()).toContainText(mail);
 
     const other = await enter('טלפון אחר');
-    await (await openProfile(other)).getByRole('link', { name: 'כניסה עם Google' }).click();
+    await (await other.openProfile()).getByRole('link', { name: 'כניסה עם Google' }).click();
     await other.page.getByLabel('Email').fill(mail);
     await other.button('Continue').click();
     await expect(other.page.locator('.toast')).toHaveText('נכנסת בהצלחה!');
     expect((await other.me())!.id).toBe(guest.id);
 
-    await (await openProfile(other)).getByRole('button', { name: 'יציאה מהחשבון' }).click();
+    await (await other.openProfile()).getByRole('button', { name: 'יציאה מהחשבון' }).click();
     await other.dialog().getByRole('button', { name: 'יציאה מהחשבון' }).click();
     await expect(other.dialog()).toHaveCount(0);
     await expect.poll(async () => other.me()).toBe(null);
@@ -76,7 +71,7 @@ test.describe('an account', () => {
 
   test('is not opened when somebody changes their mind at Google', async ({ enter }) => {
     const p = await enter('מתחרטת');
-    await (await openProfile(p)).getByRole('link', { name: 'כניסה עם Google' }).click();
+    await (await p.openProfile()).getByRole('link', { name: 'כניסה עם Google' }).click();
     await p.button('Cancel').click();
     await expect(p.page.locator('.toast')).toHaveText('הכניסה לא הצליחה. אפשר לנסות שוב.');
     await expect(p.button('שחק עכשיו')).toBeVisible();
@@ -84,7 +79,7 @@ test.describe('an account', () => {
 
   test('with a link in an email, which works once', async ({ enter }) => {
     const [mail, p] = [address(), await enter('אימייל')];
-    const profile = await openProfile(p);
+    const profile = await p.openProfile();
     await profile.getByLabel('האימייל שלך').fill(mail);
     await profile.getByRole('button', { name: 'שליחת קישור' }).click();
     await expect(profile).toContainText('שלחנו קישור כניסה');
@@ -101,23 +96,9 @@ test.describe('an account', () => {
 });
 
 test.describe('friends', () => {
-  const meet = async (enter: Parameters<Parameters<typeof test>[2]>[0]['enter'], names: [string, string]): Promise<[Player, Player]> => {
-    const [a, b] = await Promise.all(names.map((name) => enter(name))) as [Player, Player];
-    // Everybody needs a name before others can find them.
-    for (const p of [a, b]) {
-      const profile = await openProfile(p);
-      await profile.getByLabel('שם במשחק').fill(p.name);
-      await profile.getByLabel('שם במשחק').press('Enter');
-      await expect.poll(async () => (await p.me())?.name).toBe(p.name);
-      await p.button('סגירה').click();
-    }
-    await a.button(/^חברים/).click();
-    await a.page.getByLabel('הוספת חבר').fill((await b.me())!.username);
-    await a.button('שליחת בקשה').click();
-    // The request arrives without a reload.
-    await b.button('חברים (1)').click();
-    await b.dialog('חברים').locator('.friend', { hasText: a.name }).getByRole('button', { name: 'אישור' }).click();
-    for (const [p, q] of [[a, b], [b, a]] as const) await expect(p.dialog('חברים').locator('.friend', { hasText: q.name })).toContainText('מחובר');
+  const meet = async (enter: Enter, names: [string, string]): Promise<[Player, Player]> => {
+    const [a, b] = (await Promise.all(names.map((name) => enter(name)))) as [Player, Player];
+    await befriend(a, b);
     return [a, b];
   };
 
