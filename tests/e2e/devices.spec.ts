@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { Locator } from '@playwright/test';
 import { audit } from './audit.ts';
 import { expect, gather, test, type Enter, type Player } from './fixtures.ts';
 
@@ -62,7 +63,7 @@ const hidden = (p: Player): Promise<string[]> =>
     const { scrollHeight, clientHeight } = [...document.querySelectorAll('.modal-body')].at(-1)!;
     return scrollHeight > clientHeight + 1 ? [`${scrollHeight - clientHeight} px have to be scrolled into sight`] : [];
   });
-/** With a clock on the table. It is the longest there is: when a turn ends, the windows for acting close by themselves. */
+/** With a clock on the table, unless a test asks for none. */
 const solo = (seats: number, edition: 'classic' | 'expanded', more = {}) => ({ solo: { seats, edition, turnSeconds: 120, showScores: true, ...more } });
 
 test.describe('the table fits', () => {
@@ -87,7 +88,8 @@ test.describe('every window fits', () => {
   for (const locale of ['he', 'en'] as const) {
     /** Sits down at a full table and looks at one window after the other. */
     const sitDown = async (enter: Enter) => {
-      const p = await enter('בודק', { prefs: { locale, ...solo(5, 'expanded') } });
+      // Without a clock: when a turn ends the windows for acting close, and a slow machine needs longer than a turn.
+      const p = await enter('בודק', { prefs: { locale, ...solo(5, 'expanded', { turnSeconds: 0 }) } });
       await p.page.locator('.home-main .big').click();
       await p.calm();
       const found: Record<string, unknown> = {};
@@ -290,6 +292,171 @@ test('the table follows a new size even when the browser does not report it', as
   await p.page.setViewportSize({ width: 844, height: 390 });
   await expect(p.page.locator('.rotate')).toHaveCount(0);
   await expect(p.table).toBeVisible();
+});
+
+for (const locale of ['he', 'en'] as const) {
+  test(`held upright, the game turns itself where it can and explains the way elsewhere (${locale})`, async ({ enter }) => {
+    const p = await enter('בודק', { prefs: { locale }, viewport: { width: 390, height: 664 } });
+    const screen = p.page.locator('.rotate');
+    const turn = p.button(locale === 'he' ? 'לסובב בשבילי' : 'Turn it for me');
+    const explained = p.page.getByText(locale === 'he' ? 'בטלו את נעילת הסיבוב' : 'Switch off the rotation lock');
+    /** On the smallest phone there is, on an ordinary one, and on a tablet. */
+    const fits = async () => {
+      for (const [width, height] of [[320, 454], [360, 560], [390, 664], [820, 1106]] as const) {
+        await p.page.setViewportSize({ width, height });
+        await expect.poll(() => p.page.evaluate(() => `${innerWidth}×${innerHeight}`)).toBe(`${width}×${height}`);
+        const cut = await screen.evaluate((box) => [...box.children].filter((x) => {
+          const { top, bottom, left, right } = x.getBoundingClientRect();
+          return top < 0 || left < 0 || right > innerWidth || bottom > innerHeight;
+        }).map((x) => x.textContent || x.tagName));
+        expect(cut, `${width}×${height}`).toEqual([]);
+      }
+    };
+    /** The same phone with a browser that can fill the whole screen, or not. It writes down what the page asks for. */
+    const phone = async (fills: boolean) => {
+      await p.page.addInitScript((fills) => {
+        const asked: string[] = [];
+        Object.assign(window, { asked });
+        Object.defineProperty(document, 'fullscreenEnabled', { value: fills, configurable: true });
+        document.addEventListener('DOMContentLoaded', () => {
+          document.documentElement.requestFullscreen = () => Promise.resolve(void asked.push('the whole screen'));
+        });
+        Object.defineProperty(window.screen, 'orientation', { value: { lock: (to: string) => Promise.resolve(void asked.push(to)) }, configurable: true });
+      }, fills);
+      await p.page.reload();
+      await expect(screen).toBeVisible();
+    };
+    const asked = () => p.page.evaluate(() => (window as never as { asked: string[] }).asked);
+
+    // An iPhone.
+    await phone(false);
+    await expect(explained).toBeVisible();
+    await expect(turn).toHaveCount(0);
+    await fits();
+
+    // Some browsers say yes and stay as they are.
+    await phone(true);
+    await fits();
+    await turn.click();
+    expect(await asked()).toEqual(['the whole screen', 'landscape']);
+    await expect(explained).toBeVisible();
+    await expect(turn).toHaveCount(0);
+
+    // And this one turns.
+    await p.page.reload();
+    await turn.click();
+    await p.page.setViewportSize({ width: 844, height: 390 });
+    await expect(p.page.locator('.home-main .big')).toBeVisible();
+  });
+}
+
+for (const fewerAnimations of [false, true]) {
+  test(`a hint stays at its button when the bars of the browser go away${fewerAnimations ? ', without animations' : ''}`, async ({ enter }) => {
+    const p = await enter('חדשה', { prefs: { hints: [], fewerAnimations, ...solo(4, 'classic') } });
+    await p.page.locator('.home-main .big').click();
+    await p.calm();
+    await p.server.prepare(p, { moment: 'roll' });
+    await expect(p.page.locator('.coach')).toHaveText(/הטל/);
+    // Android opens the whole screen in two steps. The last size is a phone that was turned upright and back.
+    for (const [width, height] of [[914, 259], [914, 387], [914, 411], [734, 343]] as const) {
+      await p.page.setViewportSize({ width, height });
+      const place = () =>
+        p.page.evaluate(() => {
+          const [bubble, button] = ['.coach', '[data-at="primary"]'].map((s) => document.querySelector(s)!.getBoundingClientRect()) as [DOMRect, DOMRect];
+          const tip = bubble.left + Number.parseFloat(getComputedStyle(document.querySelector('.coach')!).getPropertyValue('--tip'));
+          return { above: Math.round((button.top - bubble.bottom) / 5) * 5, tipOffCentre: Math.round((tip - button.left - button.width / 2) / 5) * 5 + 0 };
+        });
+      await expect.poll(place, `${width}×${height}`).toEqual({ above: 15, tipOffCentre: 0 });
+    }
+  });
+}
+
+/** What a keyboard that comes up does to the page depends on the browser. */
+for (const what of ['covers the page', 'makes the page lower'] as const) {
+  test(`the keyboard of a phone ${what}, and whatever is written stays in sight`, async ({ enter }) => {
+    const [width, height, KEYBOARD] = [844, 390, 230];
+    const p = await enter('כותבת', { viewport: { width, height } });
+    if (what === 'covers the page') {
+      await p.page.addInitScript(() => {
+        let covered = 0;
+        const view = Object.defineProperties(new EventTarget(), { offsetTop: { value: 0 }, scale: { value: 1 }, height: { get: () => innerHeight - covered } });
+        Object.defineProperty(window, 'visualViewport', { value: view });
+        Object.assign(window, { cover: (px: number) => view.dispatchEvent(new Event('resize', void (covered = px) as never)) });
+      });
+      await p.page.reload();
+    }
+    const keyboard = (up: boolean) =>
+      what === 'covers the page'
+        ? p.page.evaluate((px) => void (window as never as { cover: (px: number) => void }).cover(px), up ? KEYBOARD : 0)
+        : p.page.setViewportSize({ width, height: up ? height - KEYBOARD : height });
+    const seen = (place: Locator) => place.evaluate((n) => ({ top: Math.round(n.getBoundingClientRect().top), bottom: Math.round(n.getBoundingClientRect().bottom), size: getComputedStyle(document.documentElement).getPropertyValue('--m') }));
+    const inSight = (place: Locator, name: string) =>
+      expect.poll(async () => {
+        const { top, bottom } = await seen(place);
+        return top >= 0 && bottom <= height - KEYBOARD;
+      }, name).toBe(true);
+    const write = async (name: string, field: Locator, text: string, then?: () => Promise<void>) => {
+      await expect(field).toBeVisible();
+      await settled(p);
+      const before = await seen(field);
+      await field.click();
+      await keyboard(true);
+      await inSight(field, name);
+      expect((await seen(field)).size, `${name}: nothing is drawn smaller`).toBe(before.size);
+      await field.fill(text);
+      await then?.();
+      await field.blur();
+      await keyboard(false);
+      await expect.poll(() => seen(field), `${name}: everything is back in its place`).toEqual(before);
+    };
+
+    const box = await p.openProfile();
+    // The first name makes a player of the visitor, and the window gets more to show.
+    await box.getByLabel('שם במשחק').fill('חדשה');
+    await box.getByLabel('שם במשחק').blur();
+    await expect(box.getByLabel(/^שם משתמש/)).toBeVisible();
+    await write('name', box.getByLabel('שם במשחק'), 'כותבת');
+    await write('email', box.getByLabel('האימייל שלך'), 'nobody@example.com');
+    await write('username', box.getByLabel(/^שם משתמש/), (await p.me())!.username);
+    // The button next to the field can be pressed while the keyboard is still there.
+    await box.getByLabel('האימייל שלך').click();
+    await keyboard(true);
+    await inSight(box.getByLabel('האימייל שלך'), 'email again');
+    await box.getByRole('button', { name: 'שליחת קישור' }).click();
+    await expect(box.locator('.sent')).toBeVisible();
+    await keyboard(false);
+    await p.close();
+
+    await p.button('חברים').click();
+    await write('friend', p.dialog().getByRole('textbox'), 'nobody-at-all', async () => {
+      await p.page.keyboard.press('Enter');
+      const message = p.page.locator('.toast').filter({ hasText: 'לא מצאנו' });
+      await expect(message).toBeVisible();
+      await inSight(message, 'the answer');
+    });
+    p.forgive(/404.*api\/friends/);
+    await p.close();
+
+    // Somebody new is asked for a name when a room is opened or joined.
+    await p.page.context().clearCookies();
+    await p.page.goto('/create');
+    await write('name for a new room', p.page.getByLabel('השם שלך'), 'כותבת');
+    await p.page.goto('/join');
+    await write('name for joining', p.page.getByLabel('השם שלך'), 'כותבת');
+  });
+}
+
+test('somebody new keeps the character of the first look', async ({ enter }) => {
+  const p = await enter('חדשה');
+  const face = async (place: string) => (await p.page.locator(`${place} img`).first().getAttribute('src'))!.match(/([a-z]+)-/)![1];
+  const first = await face('.me-chip');
+  await p.openProfile();
+  expect(await face('.avatars [aria-checked="true"]')).toBe(first);
+  await p.page.reload();
+  expect(await face('.me-chip')).toBe(first);
+  await p.close();
+  await p.playNow();
+  expect(await face('.me .avatar')).toBe(first);
 });
 
 test('a phone held upright asks to be turned', async ({ enter }) => {

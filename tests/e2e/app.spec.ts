@@ -15,13 +15,11 @@ test('the installed app opens from the device and keeps nothing personal', async
   expect(kept.length).toBeGreaterThan(5);
   expect(kept.filter((path) => !path.startsWith('/assets/'))).toEqual([]);
   // Without a connection there is a friendly page instead of the browser's own.
-  await p.page.context().setOffline(true);
+  await own.stop();
   await p.page.reload();
   await expect(p.page.getByText('אין חיבור לאינטרנט')).toBeVisible();
-  await p.page.context().setOffline(false);
   p.forgive(/ERR_|WebSocket|Failed to load/);
   await p.leaveBrowser();
-  await own.stop();
 });
 
 test('the manifest describes a game in landscape', async ({ request, server }) => {
@@ -53,4 +51,38 @@ test('an unknown address leads home, and an unknown file is not found', async ({
   await expect(p.button('שחק עכשיו')).toBeVisible();
   expect((await request.get(`${server.url}/assets/nothing.js`)).status()).toBe(404);
   expect((await request.get(`${server.url}/api/nothing`)).status()).toBe(404);
+});
+
+test('a game that cannot start or breaks explains itself instead of leaving an empty page', async ({ enter }) => {
+  const p = await enter('תקלה');
+  // What a browser does that is too old to read the program.
+  await p.page.route('**/assets/index-*.js', (route) => route.fulfill({ contentType: 'text/javascript', body: 'const = ;' }));
+  await p.page.reload();
+  await expect(p.page.getByText('המשחק לא נפתח')).toBeVisible();
+  await expect(p.page.getByText('this browser is too old')).toBeVisible();
+  await p.page.unroute('**/assets/index-*.js');
+  await p.button('רענון · Reload').click();
+  await expect(p.button('שחק עכשיו')).toBeVisible();
+
+  // Something nobody has thought of goes wrong in the middle of a game.
+  await p.playNow();
+  await p.page.evaluate(() => {
+    Array.prototype.at = () => {
+      throw new Error('made by the test');
+    };
+  });
+  await p.page.locator('.c-menu').click();
+  await p.button('הגדרות').click();
+  await expect(p.page.getByText('משהו השתבש')).toBeVisible();
+  // As it promises, the game goes on from the same place.
+  await p.button('רענון').click();
+  await expect(p.table).toBeVisible();
+  await p.calm();
+  p.forgive(/Unexpected token|made by the test|^תקלה: $/);
+});
+
+test('saved settings of another version do not stand in the way of a game', async ({ enter }) => {
+  const p = await enter('ותיק', { prefs: { locale: 'xx', solo: { seats: 9, edition: 'huge', somethingElse: true }, room: null } });
+  await p.playNow();
+  await expect(p.page.locator('.seat')).toHaveCount(3);
 });

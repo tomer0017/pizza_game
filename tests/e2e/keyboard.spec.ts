@@ -1,3 +1,4 @@
+import { devices } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 
 test('a whole turn without a mouse', async ({ enter }) => {
@@ -30,6 +31,18 @@ test('a whole turn without a mouse', async ({ enter }) => {
   await keyboard.press('e');
   await expect.poll(async () => (await state()).turn.number).toBeGreaterThan(turn);
   expect(before.seq).toBeGreaterThan(0);
+});
+
+test('a narrow window on a computer asks for more width, not for turning the computer', async ({ enter }) => {
+  const p = await enter('חלון', { viewport: { width: 720, height: 830 } });
+  await expect(p.page.getByRole('heading', { name: 'הרחיבו את החלון' })).toBeVisible();
+  await expect(p.page.locator('main button')).toHaveCount(0);
+  await p.page.setViewportSize({ width: 1100, height: 830 });
+  await expect(p.button('שחק עכשיו')).toBeVisible();
+
+  // With a mouse connected, a phone says that it has no touch screen.
+  const phone = await enter('עכבר', { viewport: { width: 412, height: 839 }, userAgent: devices['Pixel 7'].userAgent });
+  await expect(phone.page.getByRole('heading', { name: 'סובבו את המכשיר' })).toBeVisible();
 });
 
 test('a question has the keyboard for itself', async ({ enter }) => {

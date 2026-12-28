@@ -197,7 +197,7 @@ export function enableAudio(): void {
   for (const event of ['pointerup', 'keydown'] as const) window.addEventListener(event, unlock, { passive: true });
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.hidden) void ctx.suspend();
+    if (document.hidden) ctx.suspend().catch(() => {});
     else void ctx.resume().then(level, () => {});
   });
   usePrefs.subscribe(level);

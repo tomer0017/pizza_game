@@ -114,7 +114,7 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: calc(8 * var(--m));
+  gap: calc(6.5 * var(--m));
   padding: calc(8 * var(--m));
   border-radius: calc(14 * var(--m));
   background: rgb(255 255 255 / 0.55);
@@ -241,11 +241,11 @@
 }
 
 /* What the player can give, beside what there is to get. The more to give, the wider its side, so that both sides keep to
-   two rows, or three when there is nearly everything. */
+   two rows, or three when there is nearly everything. One unit is to spare, because browsers round differently. */
 .bank .modal-body {
   --across: 2;
   display: grid;
-  grid-template-columns: calc((72 * var(--across) - 6) * var(--m)) minmax(0, 1fr);
+  grid-template-columns: calc((72 * var(--across) - 5) * var(--m)) minmax(0, 1fr);
   gap: calc(10 * var(--m)) calc(14 * var(--m));
 }
 .bank .modal-body:has(.pick:first-child .pick-item:nth-child(5)) {

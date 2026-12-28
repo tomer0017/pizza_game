@@ -1,3 +1,4 @@
+import './lib/strict.ts';
 import '@fontsource-variable/rubik';
 import './styles/base.css';
 import './styles/screens.css';
@@ -6,6 +7,7 @@ import './styles/panels.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App.tsx';
+import { Safety } from './app/Safety.tsx';
 import './game/act.ts';
 import './lib/friends.ts';
 import { mendPictures } from './lib/art.ts';
@@ -21,7 +23,9 @@ forgiveDoubleTaps();
 holdWithoutMenu();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Safety>
+      <App />
+    </Safety>
   </StrictMode>,
 );
 

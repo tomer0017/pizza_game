@@ -28,10 +28,7 @@ export function loadPizza(): Promise<PizzaImages> {
     const [pieces, ...layers] = await Promise.all([loadImage(art.file('pizza/pieces.webp')), ...names.map((n) => loadImage(art.file(`pizza/${n}.webp`)))]);
     images = { pieces: pieces!, layers: Object.fromEntries(names.map((n, i) => [n, layers[i]])) as PizzaImages['layers'] };
     return images;
-  })().catch((error: unknown) => {
-    ready = null;
-    throw error;
-  });
+  })();
   return ready;
 }
 

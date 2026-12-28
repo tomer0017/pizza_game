@@ -10,17 +10,22 @@ export class ApiError extends Error {
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
+  let data: T & { error?: ErrorCode };
+  const late = new AbortController();
+  const timer = setTimeout(() => late.abort(), 12_000);
   try {
     response = await fetch(`/api${path}`, {
       method,
       credentials: 'same-origin',
       ...(body !== undefined && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-      signal: AbortSignal.timeout(12_000),
+      signal: late.signal,
     });
+    data = (await response.json().catch(() => ({}))) as typeof data;
   } catch {
     throw new ApiError('offline');
+  } finally {
+    clearTimeout(timer);
   }
-  const data = (await response.json().catch(() => ({}))) as T & { error?: ErrorCode };
   if (!response.ok) throw new ApiError(data.error ?? 'server-error');
   return data;
 }

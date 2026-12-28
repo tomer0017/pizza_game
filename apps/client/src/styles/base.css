@@ -1,6 +1,6 @@
-/* The measures. JavaScript keeps them up to date (src/app/App.tsx):
-   --m  one unit of the menus: 1/844 of the width or 1/390 of the height, whichever is smaller
-   --u  one unit on the table */
+/* The measures. JavaScript keeps them up to date:
+   --m  one unit of the menus: 1/760 of the width or 1/372 of the height, whichever is smaller (src/lib/viewport.ts)
+   --u  one unit on the table (src/game/Table.tsx) */
 :root {
   --m: 1px;
   --u: 1px;
@@ -430,6 +430,8 @@ main:focus-visible {
   top: calc(env(safe-area-inset-top) + 8px);
   left: 50%;
   transform: translateX(-50%);
+  /* Messages stay where they are when the page moves up for the keyboard (src/lib/viewport.ts). */
+  translate: 0 var(--lift, 0);
   display: grid;
   gap: 6px;
   justify-items: center;
@@ -454,11 +456,12 @@ main:focus-visible {
   background: #8d2018;
 }
 
-/* A reduced-motion setting of the device or of the game stops everything that only decorates. */
+/* A reduced-motion setting of the device or of the game stops everything that only decorates. Transitions are gone and
+   not only short: with a duration, every change of every element would start from its old place. */
 .calm *,
 .calm *::before,
 .calm *::after {
   animation-duration: 1ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 1ms !important;
+  transition: none !important;
 }

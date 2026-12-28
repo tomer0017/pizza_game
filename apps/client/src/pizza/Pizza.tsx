@@ -64,7 +64,7 @@ export function Pizza({ toppings, placed, baked = true, seed, small = false, ani
       step();
     };
     if (pizzaImages()) run();
-    else loadPizza().then(run, () => {});
+    else void loadPizza().then(run);
     // It also reports once at the beginning, in the middle of a movement.
     const resize = new ResizeObserver(() => void paint());
     resize.observe(node);

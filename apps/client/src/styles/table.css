@@ -957,7 +957,8 @@
   container-type: size;
 }
 .me-badge .avatar {
-  /* As large as the corner of the tray allows, and always round. */
+  /* As large as the corner of the tray allows, and always round. The first line is for Safari 15. */
+  width: min(100%, 62 * var(--s));
   width: min(100cqw, 100cqh - 18 * var(--s));
   aspect-ratio: 1;
   margin-bottom: calc(-2 * var(--s));

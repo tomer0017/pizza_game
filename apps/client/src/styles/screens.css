@@ -653,6 +653,13 @@ input::placeholder {
   width: calc(54 * var(--m));
   height: calc(54 * var(--m));
 }
+.sorry {
+  background: #12361f;
+}
+.sorry p {
+  max-width: min(90vw, 34em);
+  text-align: center;
+}
 .spinner {
   width: calc(80 * var(--m));
   animation: spin 1.2s ease-in-out infinite;
@@ -663,6 +670,8 @@ input::placeholder {
   }
 }
 .rotate {
+  /* Upright the unit of the menus is tiny. */
+  --m: 1.1px;
   position: fixed;
   inset: 0;
   display: grid;
@@ -675,10 +684,10 @@ input::placeholder {
   text-align: center;
 }
 .rotate-logo {
-  width: min(70vw, 300px);
+  width: min(70vw, 300px, 38vh);
 }
-.rotate svg {
-  width: min(46vw, 210px);
+.rotate > svg {
+  width: min(46vw, 210px, 27vh);
 }
 .rotate h1 {
   font-size: 28px;
@@ -686,6 +695,10 @@ input::placeholder {
 }
 .rotate p {
   font-size: 18px;
+}
+.rotate small {
+  max-width: 22em;
+  font-size: 16px;
 }
 .rotate-phone {
   transform-origin: 60px 56px;

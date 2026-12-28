@@ -142,6 +142,33 @@ test('the Back button closes a window, whatever was opened and closed before', a
   expect(path(p)).toBe('/');
 });
 
+test('at the table the Back button closes a window first, and only then leaves the table', async ({ enter }) => {
+  const p = await enter('חזרה');
+  await p.playNow();
+  for (const open of [() => p.page.locator('.c-menu').click(), () => p.page.locator('.seat-open').first().click()]) {
+    await open();
+    await expect(p.dialog()).toBeVisible();
+    await p.page.goBack();
+    await expect(p.dialog()).toHaveCount(0);
+    expect(path(p)).toBe('/table');
+    await expect(p.table).toBeVisible();
+  }
+  // From the menu to the rules, which are a page of their own, and back in the same order.
+  await p.page.locator('.c-menu').click();
+  await p.button('איך משחקים').click();
+  await expect(p.dialog()).toHaveCount(2);
+  await p.page.goBack();
+  await expect(p.dialog()).toHaveCount(1);
+  await p.page.goBack();
+  await expect(p.dialog()).toHaveCount(0);
+  await expect(p.table).toBeVisible();
+  await p.page.goBack();
+  await expect(p.button('חזרה למשחק')).toBeVisible();
+  expect(path(p)).toBe('/');
+  await p.button('חזרה למשחק').click();
+  await expect(p.table).toBeVisible();
+});
+
 test('two taps on a switch turn it once, two taps on a key count twice', async ({ enter }) => {
   const p = await enter('מתג');
   await p.button('הגדרות').click();

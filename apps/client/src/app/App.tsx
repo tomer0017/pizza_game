@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useWords } from '../i18n/index.ts';
 import { art } from '../lib/art.ts';
 import { closeSheet, useNav, type Sheet } from '../lib/nav.ts';
@@ -7,7 +7,7 @@ import { useNet } from '../lib/net.ts';
 import { usePrefs, useReducedMotion } from '../lib/prefs.ts';
 import { acceptInvite, declineInvite, useRooms } from '../lib/rooms.ts';
 import { identify, useSession } from '../lib/session.ts';
-import { enterFullscreen, isPortrait, useViewport } from '../lib/viewport.ts';
+import { enterFullscreen, isPortrait, turnPossible, turnSideways, useViewport } from '../lib/viewport.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Button, Face, Modal } from '../ui/kit.tsx';
 import { Toasts } from '../ui/Toasts.tsx';
@@ -34,11 +34,6 @@ export function App() {
     document.documentElement.lang = locale;
     document.documentElement.dir = locale === 'he' ? 'rtl' : 'ltr';
   }, [locale]);
-  useEffect(() => {
-    const w = viewport.width - viewport.left - viewport.right;
-    const h = viewport.height - viewport.top - viewport.bottom;
-    document.documentElement.style.setProperty('--m', `${Math.min(w / 760, h / 372, 1.75)}px`);
-  }, [viewport]);
   useEffect(() => void document.documentElement.classList.toggle('calm', calm), [calm]);
   useEffect(() => {
     // The first tap on a phone opens the whole screen.
@@ -47,7 +42,7 @@ export function App() {
     return () => window.removeEventListener('click', tap);
   }, [fullscreen]);
 
-  if (isPortrait(viewport)) return <Rotate />;
+  if (isPortrait(viewport)) return viewport.touch ? <Rotate /> : <Widen />;
   const Current = sheet && SHEETS[sheet];
   const atTable = screen === 'room' && room && room.status !== 'lobby' && hasGame;
   return (
@@ -86,9 +81,15 @@ export function App() {
   );
 }
 
-/** The game is played sideways. iPhones cannot be turned by a page, so this asks for it. */
+/** The game is played sideways. Where a page can turn itself one tap does it, elsewhere the way to do it is explained. */
 function Rotate() {
   const t = useWords();
+  const [refused, setRefused] = useState(false);
+  const turn = async () => {
+    // Some browsers say yes and stay as they are. After a turn this screen is gone.
+    if (await turnSideways()) await new Promise((done) => setTimeout(done, 1500));
+    setRefused(true);
+  };
   return (
     <main className="rotate">
       <img className="rotate-logo" src={art.logo} alt="Dough District" draggable={false} />
@@ -101,6 +102,25 @@ function Rotate() {
         <path d="M100 40a46 46 0 0 1-8 46M92 92l0-13M92 92l12-5" fill="none" stroke="#ffc531" strokeWidth="5" strokeLinecap="round" />
       </svg>
       <h1>{t.rotate.title}</h1>
+      <p>{t.rotate.text}</p>
+      {turnPossible() && !refused ? (
+        <Button tone="green" icon="restart" onClick={() => void turn()}>
+          {t.rotate.turn}
+        </Button>
+      ) : (
+        <small>{t.rotate.locked}</small>
+      )}
+    </main>
+  );
+}
+
+/** A narrow window on a computer. */
+function Widen() {
+  const t = useWords();
+  return (
+    <main className="rotate">
+      <img className="rotate-logo" src={art.logo} alt="Dough District" draggable={false} />
+      <h1>{t.rotate.widen}</h1>
       <p>{t.rotate.text}</p>
     </main>
   );

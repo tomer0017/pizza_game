@@ -10,9 +10,10 @@ const everywhere = { locale: 'he-IL', timezoneId: 'Asia/Jerusalem', serviceWorke
 export default defineConfig({
   testDir: 'tests/e2e',
   outputDir: 'test-results',
-  // The machines of GitHub are several times slower, and a second try is recorded as well.
-  timeout: process.env.CI ? 120_000 : 60_000,
-  expect: { timeout: 10_000 },
+  // The machines of GitHub are several times slower, and one is twice as fast as the next. The limit is there to find
+  // tests that hang, not machines that are slow.
+  timeout: process.env.CI ? 240_000 : 60_000,
+  expect: { timeout: process.env.CI ? 20_000 : 10_000 },
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   // Each worker runs its own game server and database next to several browsers.

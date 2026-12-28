@@ -51,9 +51,9 @@ export const he = {
   ingredients, levels, people, cards, errors,
   common: {
     ok: 'אישור', cancel: 'ביטול', close: 'סגירה', back: 'חזרה', on: 'פועל', off: 'כבוי', loading: 'רק רגע…', retry: 'לנסות שוב', save: 'שמירה', copied: 'הועתק', you: ME, coins: 'מטבעות', reconnecting: 'מתחברים מחדש…',
-    coinsCount: (n: number) => (n === 1 ? 'מטבע אחד' : `${n} מטבעות`), bot: 'מחשב', guest: 'אורח', menu: 'תפריט', skip: 'דילוג',
+    coinsCount: (n: number) => (n === 1 ? 'מטבע אחד' : `${n} מטבעות`), bot: 'מחשב', guest: 'אורח', menu: 'תפריט', skip: 'דילוג', reload: 'רענון', broken: 'משהו השתבש. רעננו את הדף, והמשחק ימשיך מאותו מקום. אם זה חוזר, כדאי לעדכן את הדפדפן.',
   },
-  rotate: { title: 'סובבו את המכשיר', text: 'המשחק משוחק לרוחב' },
+  rotate: { title: 'סובבו את המכשיר', text: 'המשחק משוחק לרוחב', turn: 'לסובב בשבילי', locked: 'המסך לא מסתובב? בטלו את נעילת הסיבוב במכשיר.', widen: 'הרחיבו את החלון' },
   home: {
     play: 'שחק עכשיו', create: 'צור חדר', join: 'הצטרף לחדר', options: 'שינוי הגדרות', resume: 'חזרה למשחק', resumeRoom: 'חזרה לחדר', friends: 'חברים', settings: 'הגדרות', profile: 'פרופיל',
     summary: (rivals: number, level: string, edition: string) => `${rivals === 1 ? 'יריב אחד' : `${rivals} יריבים`} · ${level} · ${edition}`, install: 'להוספה למסך הבית: שיתוף ואז "הוספה למסך הבית"', newGame: 'משחק חדש', leaveOld: 'יש לך משחק פתוח. התחלת משחק חדש תסיים אותו.',

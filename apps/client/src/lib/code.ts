@@ -6,6 +6,7 @@ export const CODE_LENGTH = 6;
  */
 export function codeIn(text: string): string {
   const [, linked] = /\/join\/(\d{6})(?!\d)/.exec(text) ?? [];
-  const [alone] = /(?<!\d)\d{3}[\s-]*\d{3}(?!\d)/.exec(text) ?? [];
+  // Not with (?<!…): an iPhone 7 cannot read a program with that in it.
+  const [, alone] = /(?:^|\D)(\d{3}[\s-]*\d{3})(?!\d)/.exec(text) ?? [];
   return (linked ?? alone ?? text).replace(/\D/g, '').slice(0, CODE_LENGTH);
 }

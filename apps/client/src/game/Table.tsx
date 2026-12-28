@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useWords } from '../i18n/index.ts';
 import { art } from '../lib/art.ts';
-import { useNav } from '../lib/nav.ts';
+import { backCloses, useNav } from '../lib/nav.ts';
 import { keepAwake, useViewport } from '../lib/viewport.ts';
 import { act } from './act.ts';
 import { Central, Dice, RivalKitchen, Spotlight } from './Centre.tsx';
@@ -37,6 +37,15 @@ export function Table() {
   useEffect(() => {
     document.documentElement.style.setProperty('--u', `${layout.u}px`);
   }, [layout.u]);
+  useEffect(
+    () =>
+      backCloses(() => {
+        const open = useTable.getState().panel !== null;
+        openPanel(null);
+        return open;
+      }),
+    [],
+  );
   useKeyboard();
 
   if (!view) return <div className="table loading">{t.common.loading}</div>;

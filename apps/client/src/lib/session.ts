@@ -19,7 +19,14 @@ interface Card {
   name: string;
   avatar: AvatarId;
 }
-export const lastCard = (): Card => recall<Card>('card', { name: '', avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)]! });
+export function lastCard(): Card {
+  const known = recall<Card | null>('card', null);
+  if (known) return known;
+  // Somebody new gets a character at random and keeps it from the first look on.
+  remember('card', newcomer);
+  return newcomer;
+}
+const newcomer: Card = { name: '', avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)]! };
 
 const listeners = new Set<(me: Me | null) => void>();
 /** Called when somebody else, or nobody, is signed in from now on. */

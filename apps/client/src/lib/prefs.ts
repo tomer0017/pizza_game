@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type Locale, type RoomSettings } from '@dough/shared';
+import { DEFAULT_SETTINGS, locale, roomSettings, type Locale, type RoomSettings } from '@dough/shared';
 import { create } from 'zustand';
 import { recall, remember } from './storage.ts';
 
@@ -30,9 +30,12 @@ const initial: Prefs = {
   hints: [],
 };
 
+/** What another version of the game has saved may mean nothing to this one, and no game would start with it. */
+const settings = (saved?: RoomSettings): RoomSettings => roomSettings.safeParse({ ...DEFAULT_SETTINGS, ...saved }).data ?? DEFAULT_SETTINGS;
+
 export const usePrefs = create<Prefs>(() => {
   const saved = recall<Partial<Prefs>>('prefs', {});
-  return { ...initial, ...saved, solo: { ...DEFAULT_SETTINGS, ...saved.solo }, room: { ...DEFAULT_SETTINGS, ...saved.room } };
+  return { ...initial, ...saved, locale: locale.safeParse(saved.locale).data ?? initial.locale, solo: settings(saved.solo), room: settings(saved.room) };
 });
 usePrefs.subscribe((s) => remember('prefs', s));
 

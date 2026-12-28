@@ -20,7 +20,7 @@ function finish(): Plugin {
       const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((f) => statSync(join(folder, f)).isFile());
       const urls = files.map((f) => `/${relative(folder, join(folder, f)).replaceAll('\\', '/')}`);
       // The first visit loads what every game needs. Pictures of customers and cards are kept when they are first seen.
-      const shell = urls.filter((u) => /\.(js|css|woff2)$/.test(u) && u !== '/sw.js' && !/latin-ext|cyrillic|arabic/.test(u));
+      const shell = urls.filter((u) => /\.(js|css|woff2)$/.test(u) && u.startsWith('/assets/') && !/latin-ext|cyrillic|arabic/.test(u));
       const sw = join(folder, 'sw.js');
       const version = String(shell.reduce((h, u) => (Math.imul(h, 31) + [...u].reduce((a, c) => (a * 33 + c.charCodeAt(0)) | 0, 7)) | 0, 17) >>> 0);
       writeFileSync(sw, readFileSync(sw, 'utf8').replace('__VERSION__', version).replace('/*__SHELL__*/', shell.map((u) => JSON.stringify(u)).join(',')));
@@ -38,7 +38,8 @@ function finish(): Plugin {
 
 export default defineConfig({
   plugins: [react(), finish()],
-  build: { target: 'es2022', assetsInlineLimit: 0, sourcemap: false, chunkSizeWarningLimit: 700 },
+  // An iPhone 7 stays at Safari 15 forever, and children play on such phones.
+  build: { target: ['safari15.4', 'chrome105', 'firefox121'], assetsInlineLimit: 0, sourcemap: false, chunkSizeWarningLimit: 700 },
   server: {
     port: 5173,
     strictPort: true,

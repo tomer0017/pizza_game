@@ -22,6 +22,14 @@ function read(): Nav {
 
 export const useNav = create<Nav>(() => read());
 
+/** Closes what lies over the table, and says whether there was anything. */
+let uncover = (): boolean => false;
+/** The Back button closes a window over the table before it leaves the table. */
+export function backCloses(close: () => boolean): () => void {
+  uncover = close;
+  return () => void (uncover = () => false);
+}
+
 /** Going back takes the browser a moment. Steps taken in between are written into its history once it has arrived. */
 let later: (() => void)[] | null = null;
 window.addEventListener('popstate', () => {
@@ -29,6 +37,7 @@ window.addEventListener('popstate', () => {
   later = null;
   // The screen shows already where these steps lead.
   if (steps.length) for (const step of steps) step();
+  else if (useNav.getState().screen === 'room' && read().screen !== 'room' && uncover()) history.pushState({}, '', PATHS.room);
   else useNav.setState(read());
 });
 function write(how: 'pushState' | 'replaceState', state: { sheet?: Sheet }, path?: string): void {
