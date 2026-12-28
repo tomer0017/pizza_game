@@ -94,7 +94,8 @@ function roll(t: Table, me: PlayerState): void {
   const total = dice[0] + dice[1];
   state.turn.dice = dice;
   announce(t, { type: 'dice-rolled', player: me.id, dice, total });
-  if (total === 7) {
+  // A seven leaves a choice, unless the bank has nothing at all to give.
+  if (total === 7 && (state.bank.coins > 0 || lookup(t.rules).ingredients.some((id) => amount(state.bank.stock, id) > 0))) {
     state.turn.phase = 'seven';
     return;
   }
@@ -478,10 +479,7 @@ export function timeUp(rules: Ruleset, state: GameState): ApplyResult {
   const me = activePlayer(next);
   announce(t, { type: 'time-up', player: me.id });
   if (next.turn.phase === 'roll') roll(t, me);
-  if (next.turn.phase === 'seven') {
-    if (next.bank.coins < 1 && !lookup(rules).ingredients.some((id) => amount(next.bank.stock, id) > 0)) next.turn.phase = 'main';
-    else takeSeven(t, me, defaultSeven(t, me));
-  }
+  if (next.turn.phase === 'seven') takeSeven(t, me, defaultSeven(t, me));
   if (next.turn.phase === 'choice') choose(t, me, false);
   endTurn(t);
   next.seq += 1;

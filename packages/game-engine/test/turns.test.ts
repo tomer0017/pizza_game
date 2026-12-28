@@ -181,6 +181,17 @@ describe('a seven', () => {
     t.give(t.rival(), { olive: t.state.bank.stock.olive! });
     expect(t.refuses({ type: 'seven', take: 'olive' })).toBe('bank-empty');
   });
+
+  it('asks nothing when the bank has neither coins nor ingredients left', () => {
+    const t = new TestTable();
+    const rival = t.rival();
+    t.give(rival, t.state.bank.stock).coins(rival, rival.coins + t.state.bank.coins);
+    t.rig(3, 4).do({ type: 'roll' });
+    expect(t.state.turn.phase).toBe('main');
+    t.do({ type: 'end-turn' });
+    t.rig(3, 4);
+    expect(timeUp(t.rules, t.state).ok).toBe(true);
+  });
 });
 
 describe('turns', () => {
