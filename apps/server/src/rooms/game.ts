@@ -73,11 +73,12 @@ export class GameSession {
   private readonly around: Surroundings;
   private readonly answered: Map<string, Reply<{ seq: number }>>;
   private readonly memories: Map<PlayerId, BotMemory>;
+  /** Since when the others have been waiting for somebody who is not here. */
   private readonly leftAt = new Map<PlayerId, number>();
   private turnEndsAt: number | null = null;
   private tradeEndsAt: number | null = null;
   /** While nobody is there the clock stands still, with this much time left. */
-  private frozen: { turnLeft: number | null } | null;
+  private frozen: { turnLeft: number | null; since: number } | null;
   private stopped = false;
   private stepTimer: NodeJS.Timeout | undefined;
   private clockTimer: NodeJS.Timeout | undefined;
@@ -92,7 +93,7 @@ export class GameSession {
     this.around = around;
     this.answered = new Map(saved.runtime.answered);
     this.memories = new Map(Object.entries(saved.runtime.memories));
-    this.frozen = { turnLeft: saved.runtime.turnLeft };
+    this.frozen = { turnLeft: saved.runtime.turnLeft, since: Date.now() };
   }
 
   static start(rules: Ruleset, settings: RoomSettings, players: PlayerSetup[], around: Surroundings): GameSession {
@@ -105,7 +106,9 @@ export class GameSession {
     game.startTurnClock(showTimeOf(events));
     around.changed(game);
     for (const p of state.players) game.synchronise(p.id, events);
+    for (const p of game.missing()) game.leftAt.set(p.id, Date.now());
     game.next(events);
+    game.watchPresence();
     return game;
   }
 
@@ -262,18 +265,23 @@ export class GameSession {
     return this.current.players.filter((p) => !p.bot);
   }
 
+  private missing() {
+    return this.people().filter((p) => !this.around.connected(p.id));
+  }
+
   private anyoneHere(): boolean {
     return this.people().some((p) => this.around.connected(p.id));
   }
 
   private isAbsent(player: PlayerId): boolean {
     if (this.around.connected(player) || this.settings.turnSeconds) return false;
-    return this.anyoneHere() && Date.now() - (this.leftAt.get(player) ?? 0) >= ABSENT_AFTER / this.around.speed;
+    const now = Date.now();
+    return this.anyoneHere() && now - (this.leftAt.get(player) ?? now) >= ABSENT_AFTER / this.around.speed;
   }
 
   private watchPresence(): void {
     clearTimeout(this.presenceTimer);
-    const gone = this.people().filter((p) => !this.around.connected(p.id));
+    const gone = this.missing();
     if (!gone.length) return;
     if (this.anyoneHere()) {
       // Look again when the first of them has been away long enough to count as absent.
@@ -286,14 +294,16 @@ export class GameSession {
 
   private freeze(): void {
     if (this.frozen || this.over) return;
-    this.frozen = { turnLeft: this.turnEndsAt === null ? null : Math.max(0, this.turnEndsAt - Date.now()) };
+    this.frozen = { turnLeft: this.turnEndsAt === null ? null : Math.max(0, this.turnEndsAt - Date.now()), since: Date.now() };
     this.stopClocks();
     this.around.changed(this);
   }
 
   private thaw(): void {
-    const { turnLeft } = this.frozen!;
+    const { turnLeft, since } = this.frozen!;
     this.frozen = null;
+    // The time in which nobody was there to wait does not count against those who come back later.
+    for (const p of this.missing()) this.leftAt.set(p.id, Date.now() - Math.max(0, since - (this.leftAt.get(p.id) ?? since)));
     if (turnLeft !== null) this.runTurnClock(Math.max(turnLeft, FRESH_START / this.around.speed));
     this.startTradeClock();
   }

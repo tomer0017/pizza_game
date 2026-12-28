@@ -30,7 +30,7 @@ describe('a real game between people', () => {
       const players = await table(server, people, { edition });
       const stop = players.map((p) => p.autoplay());
       await Promise.all(players.map((p) => p.until(() => p.view!.status === 'finished' && p.room!.status === 'finished', 'the end', 60_000)));
-      stop.forEach((s) => s());
+      await Promise.all(stop.map((s) => s()));
       const [first] = players as [Player];
       const winner = first.view!.players.find((p) => p.id === first.view!.winner)!;
       expect(winner.score).toBe(10);
@@ -53,7 +53,7 @@ describe('a real game between people', () => {
     expect(players[0]!.view!.players.filter((p) => p.bot === 'hard')).toHaveLength(3);
     const stop = players.map((p) => p.autoplay());
     await Promise.all(players.map((p) => p.until(() => p.view!.status === 'finished', 'the end', 60_000)));
-    stop.forEach((s) => s());
+    await Promise.all(stop.map((s) => s()));
     expect(players[1]!.view!.winner).toBe(players[0]!.view!.winner);
     players.forEach((p) => p.close());
   }, 70_000);
@@ -68,7 +68,7 @@ describe('against the computer', () => {
     expect(p.view!.players.map((x) => x.bot).filter(Boolean)).toHaveLength(3);
     const stop = p.autoplay();
     await p.until(() => p.view!.status === 'finished', 'the end', 60_000);
-    stop();
+    await stop();
     p.close();
   }, 70_000);
 });
@@ -179,7 +179,7 @@ describe('trading between people', () => {
     expect(await me.act({ type: 'offer', to: othersOf(players)[0]!.me.id, give: { [give]: 1 }, get: { cheese: 1 } })).toEqual({ ok: false, error: 'trade-limit' });
     const stop = players.map((p) => p.autoplay());
     await players[0]!.until(() => players[0]!.view!.status === 'finished', 'the end', 60_000);
-    stop.forEach((s) => s());
+    await Promise.all(stop.map((s) => s()));
     expect(players[0]!.events.some((e) => e.type.startsWith('trade-'))).toBe(false);
     players.forEach((p) => p.close());
   }, 70_000);
@@ -194,7 +194,7 @@ describe('secrets', () => {
       p.view!.hand.forEach((c) => own.get(p.me.id)!.add(c));
       return p.view!.status === 'finished';
     }, 'the end', 60_000)));
-    stop.forEach((s) => s());
+    await Promise.all(stop.map((s) => s()));
     for (const p of players) {
       const shown = new Set<string>();
       for (const { events, view, sync } of p.updates) {
@@ -242,7 +242,7 @@ describe('losing the connection', () => {
     await b.until(() => b.room!.seats.find((s) => s.id === a.me.id)!.connected, 'the news that a player is back');
     const again = a.autoplay();
     await a.until(() => a.view!.status === 'finished', 'the end', 60_000);
-    [...stop, again].forEach((s) => s());
+    await Promise.all([...stop, again].map((s) => s()));
     players.forEach((p) => p.close());
   }, 70_000);
 
@@ -255,9 +255,27 @@ describe('losing the connection', () => {
     // Nobody plays for somebody who is only away: no purchases, no pizzas.
     expect(b.events.some((e) => (e.type === 'pizza-served' || e.type === 'supplier-bought') && e.player === a.me.id)).toBe(false);
     expect(b.view!.players.find((p) => p.id === a.me.id)!.bot).toBe(null);
-    stop.forEach((s) => s());
+    await Promise.all(stop.map((s) => s()));
     players.forEach((p) => p.close());
   }, 70_000);
+
+  it('counts the time away only while somebody is waiting', async () => {
+    const slow = await testServer({ GAME_SPEED: '20' });
+    const players = await table(slow, 2);
+    const [away, back] = [activeOf(players), othersOf(players)[0]!];
+    away.close();
+    back.close();
+    // Longer than the others would wait (45 seconds at normal speed), but nobody is there.
+    await new Promise((r) => setTimeout(r, 2_600));
+    back.last = null;
+    await back.connect();
+    const at = Date.now();
+    await back.until(() => back.last?.sync && back.view!.turn.player === away.me.id, 'the same turn as before');
+    await back.until(() => back.view!.turn.player === back.me.id, 'the turn passing after a fair wait');
+    expect(Date.now() - at).toBeGreaterThan(1_800);
+    back.close();
+    await slow.close();
+  }, 30_000);
 
   it('keeps several windows of one player in step', async () => {
     const players = await table(server, 2);
@@ -288,7 +306,7 @@ describe('losing the connection', () => {
     await expect(a.request('room:create', { settings: settings() })).resolves.toMatchObject({ status: 'lobby' });
     const stop = [b.autoplay(), c.autoplay()];
     await b.until(() => b.view!.status === 'finished', 'the end', 60_000);
-    stop.forEach((s) => s());
+    await Promise.all(stop.map((s) => s()));
     players.forEach((p) => p.close());
   }, 70_000);
 });
@@ -299,7 +317,7 @@ describe('making a pizza', () => {
     const stop = players.map((p) => p.autoplay());
     const watcher = players[0]!;
     await watcher.until(() => watcher.events.some((e) => e.type === 'pizza-served' && e.player !== watcher.me.id), 'a pizza of somebody else', 30_000);
-    stop.forEach((s) => s());
+    await Promise.all(stop.map((s) => s()));
     const served = watcher.events.findIndex((e) => e.type === 'pizza-served' && e.player !== watcher.me.id);
     const event = watcher.events[served] as Extract<GameEvent, { type: 'pizza-served' }>;
     const start = watcher.events.slice(0, served).findLastIndex((e) => e.type === 'pizza-started' && e.player === event.player);

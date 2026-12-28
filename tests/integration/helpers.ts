@@ -192,30 +192,33 @@ export class Player {
 
   act = (action: GameAction, actionId: string = randomUUID()) => this.ask('game:action', { gameId: this.last!.gameId, actionId, action });
 
-  /** Plays by itself with the head of a computer player, but through the network, like a person. */
-  autoplay(random: () => number = Math.random): () => void {
+  /**
+   * Plays by itself with the head of a computer player, but through the network, like a person. The function it gives
+   * back stops that, and resolves when the server has answered the last move.
+   */
+  autoplay(random: () => number = Math.random): () => Promise<void> {
     const memory = newMemory();
-    let busy = false;
+    let going: Promise<void> | null = null;
     let on = true;
     const move = () => {
-      if (!on || busy || !this.view || this.view.status !== 'playing') return;
+      if (!on || going || !this.view || this.view.status !== 'playing') return;
       const { view } = this;
       const mine = view.trade ? view.trade.awaiting === view.you : view.turn.player === view.you;
       if (!mine) return;
       const action = decide(this.rules, view, BOT_SETTINGS.normal, memory, random);
       if (!action) return;
-      busy = true;
-      void this.act(action).then((reply) => {
-        busy = false;
+      going = this.act(action).then((reply) => {
+        going = null;
         if (!reply.ok && !['not-your-turn', 'no-trade', 'time-up', 'game-over'].includes(reply.error)) throw new Error(`${action.type} was refused: ${reply.error}`);
         if (this.view!.seq !== view.seq || reply.ok) move();
       });
     };
     this.waiting.add(move);
     move();
-    return () => {
+    return async () => {
       on = false;
       this.waiting.delete(move);
+      await going;
     };
   }
 

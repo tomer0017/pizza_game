@@ -148,7 +148,7 @@ describe('after a game', () => {
   const finish = async (players: Player[]) => {
     const stop = players.map((p) => p.autoplay());
     await Promise.all(players.map((p) => p.until(() => p.room!.status === 'finished', 'the end', 60_000)));
-    stop.forEach((s) => s());
+    await Promise.all(stop.map((s) => s()));
   };
 
   it('the same people play again in the same room', async () => {
@@ -188,24 +188,29 @@ describe('a restart of the server', () => {
     const players = await table(own, 3, { edition: 'expanded' });
     const stop = players.map((p) => p.autoplay());
     await players[0]!.until(() => players[0]!.view!.turn.round >= 3, 'a few rounds');
-    stop.forEach((s) => s());
+    await Promise.all(stop.map((s) => s()));
     const host = await Player.guest(own, 'ממתינה');
     const { code } = await host.request('room:create', { settings: settings() });
-    await new Promise((r) => setTimeout(r, 50));
+    // An answer arrives after everything the server had sent before it, so now everybody has the newest table.
+    await Promise.all(players.map((p) => p.request('game:sync', {})));
     const before = players.map((p) => p.view!);
-    own = await own.restart();
-    for (const p of [...players, host]) {
+    own = await own.restart({ GAME_SPEED: '10' });
+    // Whoever has the turn comes back last, and must not lose it because the others were quicker.
+    const last = activeOf(players);
+    for (const p of [host, ...othersOf(players), last]) {
+      if (p === last) await new Promise((r) => setTimeout(r, 300));
       p.close();
       p.server = own;
       p.view = null;
       await p.connect();
+      if (p !== host) await p.until(() => p.view, 'the game after the restart');
     }
-    await Promise.all(players.map((p) => p.until(() => p.view, 'the game after the restart')));
+    await Promise.all(players.map((p) => p.request('game:sync', {})));
     expect(players.map((p) => p.view)).toEqual(before);
     await host.until(() => host.room?.code === code);
     const again = players.map((p) => p.autoplay());
     await players[0]!.until(() => players[0]!.view!.status === 'finished', 'the end after the restart', 60_000);
-    again.forEach((s) => s());
+    await Promise.all(again.map((s) => s()));
     await own.services.rooms.flushed();
     const { rows } = await own.services.db.query('select status, (select count(*)::int from game_players p where p.game_id = g.id and p.won) as winners from games g');
     expect(rows).toEqual([{ status: 'finished', winners: 1 }]);
