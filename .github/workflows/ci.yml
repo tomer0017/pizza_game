@@ -43,7 +43,24 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      # Fetching the browsers takes about a minute, but once it hung until the job was over. They are kept between runs, and
+      # an attempt that hangs is cut off and made again. As root, so that a hanging apt-get can be stopped as well.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: browsers-${{ hashFiles('package-lock.json') }}
+      - name: Browsers
+        timeout-minutes: 12
+        run: |
+          insist() {
+            for attempt in 1 2 3; do
+              "$@" && return
+              echo "::warning::Fetching the browsers did not finish, attempt $attempt"
+            done
+            return 1
+          }
+          insist sudo env "PATH=$PATH" timeout --kill-after=10 240 node_modules/.bin/playwright install-deps chromium webkit
+          insist timeout --kill-after=10 240 node_modules/.bin/playwright install chromium webkit
       - run: npm run build
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/6
       - uses: actions/upload-artifact@v7
