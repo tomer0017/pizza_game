@@ -70,6 +70,23 @@ def set_world(colour="#fff1dc", strength=0.55):
     bg.inputs[1].default_value = strength
 
 
+def gradient_world(top="#ffffff", bottom="#6b3d1c", strength=0.75):
+    """Light sky above, warm dark table below: gives gold and glass something to reflect."""
+    tree = bpy.context.scene.world.node_tree
+    coords = tree.nodes.new("ShaderNodeTexCoord")
+    sep = tree.nodes.new("ShaderNodeSeparateXYZ")
+    ramp = tree.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.38, 0.68
+    ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = srgb(bottom), srgb(top)
+    half = tree.nodes.new("ShaderNodeMath")
+    half.operation, half.inputs[1].default_value, half.inputs[2].default_value = "MULTIPLY_ADD", 0.5, 0.5
+    tree.links.new(coords.outputs["Generated"], sep.inputs[0])
+    tree.links.new(sep.outputs["Z"], half.inputs[0])
+    tree.links.new(half.outputs[0], ramp.inputs[0])
+    tree.links.new(ramp.outputs[0], tree.nodes["Background"].inputs[0])
+    tree.nodes["Background"].inputs[1].default_value = strength
+
+
 def area(name, location, target, size, energy, colour="#ffffff"):
     data = bpy.data.lights.new(name, "AREA")
     data.shape = "DISK"

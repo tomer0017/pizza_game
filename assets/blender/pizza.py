@@ -481,4 +481,5 @@ def main():
         pieces(named or list(PIECES), quick)
 
 
-main()
+if __name__ == "__main__":
+    main()
