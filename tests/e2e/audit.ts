@@ -66,6 +66,13 @@ export function audit(page: Page, limits: { text?: number; target?: number } = {
         const { backgroundImage, backgroundColor } = getComputedStyle(e);
         return backgroundImage === 'none' && /^(transparent|rgba\(.*, 0\))$/.test(backgroundColor) && !e.matches('img, svg, svg *');
       };
+      // Browsers round when they look for what lies at a point, Safari by more than a pixel where something is narrowed.
+      // A neighbour that ends just beside the point covers nothing.
+      const beside = (e: Element, x: number, y: number) => {
+        const b = e.getBoundingClientRect();
+        const gap = Math.max(b.left - x, x - b.right, b.top - y, y - b.bottom);
+        return gap > 0 && gap < 2;
+      };
       for (const { element, text, box } of words) {
         if (getComputedStyle(element).pointerEvents === 'none') continue;
         for (const [across, down] of [[0.5, 0.5], [0.5, 0.3], [0.5, 0.7], [0.1, 0.5], [0.9, 0.5]] as const) {
@@ -73,7 +80,7 @@ export function audit(page: Page, limits: { text?: number; target?: number } = {
           if (x < 0 || y < 0 || x >= W || y >= H) continue;
           const stack = document.elementsFromPoint(x, y);
           const own = stack.findIndex((e) => e === element || element.contains(e));
-          const over = stack.slice(0, Math.max(0, own)).find((e) => !e.contains(element) && !seeThrough(e));
+          const over = stack.slice(0, Math.max(0, own)).find((e) => !e.contains(element) && !seeThrough(e) && !beside(e, x, y));
           // The title bar of a window lies over whatever is scrolled below it.
           if (over && !(element.closest('.modal-body') && over.closest('.modal-head'))) wrong.push(`"${text}" is covered by ${name(over)} (${path(element)})`);
         }
