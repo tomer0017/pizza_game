@@ -15,7 +15,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "npm run build -w @dough/client && npm run build -w @dough/server",
     "typecheck": "node scripts/parallel.mjs typecheck",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "test": "node scripts/parallel.mjs test",
     "test:unit": "vitest run --project unit",
@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@breezystack/lamejs": "^1.2.7",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",

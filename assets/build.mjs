@@ -99,6 +99,8 @@ for (const [name, width] of [['table-wide', 2000], ['table-standard', 1800], ['t
   job(() => webp(sharp(from('scenes', `${name}.png`)).flatten().resize(width), to('scenes', `${name}.webp`), 76));
 }
 job(async () => webp((await fadeEdges(await warmShadows(from('scenes', 'board.png'), { strength: 0.8, tint: [20, 14, 6] }), 0.03)).resize(1000), to('scenes', 'board.webp'), 84));
+// Straight from above and cut to its edge: the client stretches the middle of this picture (see .tray in the styles).
+job(() => webp(sharp(from('ui', 'tray.png')).trim().resize(1200), to('scenes', 'tray.webp'), 82));
 job(() => webp(sharp(from('logo', 'logo.png')).trim().resize(840), to('logo.webp'), 90));
 
 // What the operating system shows. These need fixed names.
