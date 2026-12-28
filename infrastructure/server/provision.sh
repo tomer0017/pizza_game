@@ -22,7 +22,7 @@ neighbours() {
     print="$(openssl s_client -connect 127.0.0.1:443 -servername "$host" </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2 || true)"
     echo "site $host $status $print"
   done
-  systemctl list-units --type=service --state=running --no-legend --plain | awk '{print $1}' | grep -vE "^($APP|$APP-backup|postgresql(@.*)?|user@.*|session-.*|apt-.*|packagekit|fwupd|motd-news)\.service$" | sort | while read -r unit; do
+  systemctl list-units --type=service --state=running --no-legend --plain | awk '{print $1}' | grep -vE "^($APP|$APP-backup|$APP-health|postgresql(@.*)?|user@.*|session-.*|apt-.*|packagekit|fwupd|motd-news)\.service$" | sort | while read -r unit; do
     echo "service $unit $(systemctl show -p MainPID,ActiveEnterTimestampMonotonic --value "$unit" | tr '\n' ' ')"
   done
 }
@@ -113,14 +113,16 @@ fill() { sed -e "s#@APP@#$APP#g" -e "s#@DOMAIN@#$DOMAIN#g" -e "s#@SITE@#$SITE#g"
 fill app.service > "/etc/systemd/system/$APP.service"
 fill backup.service > "/etc/systemd/system/$APP-backup.service"
 fill backup.timer > "/etc/systemd/system/$APP-backup.timer"
+fill health.service > "/etc/systemd/system/$APP-health.service"
+fill health.timer > "/etc/systemd/system/$APP-health.timer"
 install -d -m 755 "/usr/local/lib/$APP"
-install -m 755 "$FILES/backup.sh" "/usr/local/lib/$APP/backup.sh"
+install -m 755 "$FILES/backup.sh" "$FILES/health.sh" "/usr/local/lib/$APP/"
 install -d -m 700 -o postgres -g postgres "/var/backups/$APP"
-systemd-analyze verify "/etc/systemd/system/$APP-backup.service" "/etc/systemd/system/$APP-backup.timer" 2>&1 | grep -F "$APP" >&2 && stop "a unit file is wrong" || true
+systemd-analyze verify "/etc/systemd/system/$APP"-{backup,health}.{service,timer} 2>&1 | grep -F "$APP" >&2 && stop "a unit file is wrong" || true
 systemctl daemon-reload
 systemctl enable --quiet "$APP.service"
-systemctl enable --quiet --now "$APP-backup.timer"
-log "service and nightly backup are set up"
+systemctl enable --quiet --now "$APP-backup.timer" "$APP-health.timer"
+log "service, health check and nightly backup are set up"
 
 # ---------------------------------------------------------------- the web server
 TEMPLATE="$(fill nginx.conf)"

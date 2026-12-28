@@ -12,6 +12,7 @@ be edited on the server by hand except its settings.
 | `/etc/<user>/server.env` | Settings, readable by root and the service only |
 | `<user>.service` | The game server, on a local port, restarted by systemd if it ever stops |
 | `<user>-backup.timer` | The nightly backup |
+| `<user>-health.timer` | Asks the server every minute whether it still answers, and restarts it when it does not |
 | `/var/backups/<user>` | Backups of the last 14 days, readable by PostgreSQL's user only |
 | `/etc/nginx/sites-enabled/<domain>.conf` | Web server configuration; the hosting panel holds the same text as its template |
 
@@ -69,7 +70,8 @@ The database stays as it is. Migrations only add things, so an older release wor
 ## Look at it
 
 ```bash
-node infrastructure/verify.mjs https://<domain>             # everything a player depends on
+node infrastructure/verify.mjs https://<domain>             # everything a player depends on, in seconds
+infrastructure/check-live.sh                                # real browsers play a whole game, in minutes
 curl https://<domain>/api/health                            # alive, and which version
 curl https://<domain>/api/ready                             # with its database
 ssh root@<server> journalctl -u <user> -n 100 -o cat        # the log, one JSON object per line

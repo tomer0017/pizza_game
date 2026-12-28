@@ -1,0 +1,11 @@
+# Dough District. Made from infrastructure/server/health.service: change it there and run infrastructure/provision.sh.
+[Unit]
+Description=Dough District health check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/@APP@/health.sh @PORT@ @APP@.service
+SyslogIdentifier=@APP@-health
+# One line in the log when something is wrong. All is well: nothing, instead of two lines every minute.
+SyslogLevel=warning
+LogLevelMax=notice

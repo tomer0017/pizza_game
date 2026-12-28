@@ -1,0 +1,11 @@
+# Dough District. Made from infrastructure/server/health.timer: change it there and run infrastructure/provision.sh.
+[Unit]
+Description=Dough District health check every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

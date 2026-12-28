@@ -46,8 +46,10 @@ as_site "set -e; cd $SITE/releases; rm -rf $RELEASE.part; mkdir $RELEASE.part; t
 as_site bash -s -- "$SITE" "$RELEASE" "$PREVIOUS" <<'REMOTE'
 set -euo pipefail
 cd "$1/releases"
-if [ -n "$3" ] && [ "$3" != "$2" ] && [ -f "$3/assets.txt" ]; then
-  while read -r file; do [ -e "$2.part/client/$file" ] || cp -p "$3/client/$file" "$2.part/client/$file"; done < "$3/assets.txt"
+# Nothing is live yet before the first deployment; an empty argument does not survive the way here.
+PREVIOUS="${3:-}"
+if [ -n "$PREVIOUS" ] && [ "$PREVIOUS" != "$2" ] && [ -f "$PREVIOUS/assets.txt" ]; then
+  while read -r file; do [ -e "$2.part/client/$file" ] || cp -p "$PREVIOUS/client/$file" "$2.part/client/$file"; done < "$PREVIOUS/assets.txt"
 fi
 if [ -d "$2" ]; then rm -rf "$2.old"; mv "$2" "$2.old"; fi
 mv "$2.part" "$2"
