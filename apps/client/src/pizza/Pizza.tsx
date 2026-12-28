@@ -1,5 +1,6 @@
 import type { IngredientId } from '@dough/game-config';
 import { useEffect, useRef } from 'react';
+import { reducedMotion } from '../lib/prefs.ts';
 import { drawPizza, loadPizza, pizzaImages, PIZZA_RATIO, type PizzaLook } from './draw.ts';
 
 interface Props {
@@ -28,14 +29,17 @@ export function Pizza({ toppings, placed, baked = true, seed, small = false, ani
     const node = canvas.current!;
     let frame = 0;
     let gone = false;
-    const last = before.current;
-    const added = animate && last ? all.filter((id) => !last.placed.includes(id)) : [];
+    const last = animate && !reducedMotion() ? before.current : null;
+    const added = last ? all.filter((id) => !last.placed.includes(id)) : [];
     const entering = added.length === 1 ? added[0] : undefined;
-    const bakes = animate && last !== null && baked && !last.baked;
+    const bakes = last !== null && baked && !last.baked;
     before.current = { placed: all, baked };
     const look: PizzaLook = { toppings, placed: all as IngredientId[], seed, baked: baked ? 1 : 0, small };
+    /** When something began to move. Without it the picture is a finished one. */
+    let start: number | null = null;
 
-    const paint = (since: number | null) => {
+    /** Draws this moment. Says whether everything has come to rest. */
+    const paint = (): boolean => {
       const img = pizzaImages();
       const width = node.clientWidth;
       if (!img || !width) return true;
@@ -46,23 +50,23 @@ export function Pizza({ toppings, placed, baked = true, seed, small = false, ani
       ctx.setTransform(density, 0, 0, density, 0, 0);
       ctx.clearRect(0, 0, width, width * PIZZA_RATIO);
       ctx.imageSmoothingQuality = 'high';
-      const passed = since === null ? Infinity : performance.now() - since;
+      const passed = start === null ? Infinity : performance.now() - start;
       const t = Math.min(1, passed / LAND);
       drawPizza(ctx, width, { ...look, baked: bakes ? Math.min(1, passed / BAKE) : look.baked }, img, entering && t < 1 ? { id: entering as IngredientId, t } : undefined);
       return passed >= (bakes ? BAKE : LAND);
     };
     const run = () => {
       if (gone) return;
-      if (!entering && !bakes) return void paint(null);
-      const start = performance.now();
+      if (entering || bakes) start = performance.now();
       const step = () => {
-        if (!gone && !paint(start)) frame = requestAnimationFrame(step);
+        if (!paint()) frame = requestAnimationFrame(step);
       };
       step();
     };
     if (pizzaImages()) run();
     else loadPizza().then(run, () => {});
-    const resize = new ResizeObserver(() => paint(null));
+    // It also reports once at the beginning, in the middle of a movement.
+    const resize = new ResizeObserver(() => void paint());
     resize.observe(node);
     return () => {
       gone = true;

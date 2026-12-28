@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { IngredientId } from '@dough/game-config';
-import { exchangeRate } from '@dough/game-engine';
+import { exchangeRate, recipeOf } from '@dough/game-engine';
 import { useWords } from '../../i18n/index.ts';
 import { art } from '../../lib/art.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Button, Modal, Times } from '../../ui/kit.tsx';
 import { act } from '../act.ts';
-import { useBusy, useRules, useView } from '../parts.tsx';
+import { customerFrom, useBusy, useRules, useView } from '../parts.tsx';
 import { openPanel } from '../store.ts';
 
 /** Identical ingredients for one of the player's choice. Only what is really possible can be chosen. */
@@ -18,8 +18,13 @@ export function Bank() {
   const me = view.players.find((p) => p.id === view.you)!;
   const possible = view.legal.exchange;
   const { missing } = view.legal.orders.personal;
-  // Offers first what the player's own customer does not need.
-  const [give, setGive] = useState<IngredientId | null>(() => [...possible].sort((a, b) => (me.stock[b] ?? 0) - (me.stock[a] ?? 0))[0] ?? null);
+  // Offers first whatever the player can best do without: most is left of it after the deal and their customer's pizza.
+  const [give, setGive] = useState<IngredientId | null>(() => {
+    const customer = customerFrom(rules, me.order);
+    const recipe = customer ? recipeOf(customer) : [];
+    const left = (id: IngredientId) => (me.stock[id] ?? 0) - exchangeRate(rules, id) - Number(recipe.includes(id));
+    return [...possible].sort((a, b) => left(b) - left(a))[0] ?? null;
+  });
   const choices = rules.ingredients.map((i) => i.id).filter((id) => id !== give && (view.bank.stock[id] ?? 0) > 0);
   const [wanted, setWanted] = useState<IngredientId | null>(() => missing.find((id) => id !== give && (view.bank.stock[id] ?? 0) > 0) ?? null);
   const get = wanted && choices.includes(wanted) ? wanted : null;
