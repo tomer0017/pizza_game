@@ -16,14 +16,15 @@ test('a whole turn without a mouse', async ({ enter }) => {
   await p.calm();
   await p.server.prepare(p, { moment: 'bake', from: 6 });
   await p.page.evaluate(() => (document.activeElement as HTMLElement).blur());
-  // The same key makes, tops and serves the pizza.
-  const served = (await state()).players.find((x) => x.name === 'מקלדת' || !x.bot)!.served.length;
-  for (let i = 0; i < 12 && (await state()).players.find((x) => !x.bot)!.served.length === served; i++) {
+  const served = async () => (await state()).players.find((x) => !x.bot)!.served.length;
+  const until = (await served()) + 1;
+  // The same key makes, tops and serves the pizza. While a step is still on its way to the board it does nothing.
+  while ((await served()) < until) {
     if (await p.dialog().isVisible()) await p.page.locator('.choose-side').first().click();
     else await keyboard.press('Space');
     await p.page.waitForTimeout(250);
   }
-  expect((await state()).players.find((x) => !x.bot)!.served.length).toBe(served + 1);
+  expect(await served()).toBe(until);
   await expect(p.at('end')).toBeEnabled();
   const turn = (await state()).turn.number;
   await keyboard.press('e');

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { audit } from './audit.ts';
-import { expect, test, type Player } from './fixtures.ts';
+import { expect, test, type Enter, type Player } from './fixtures.ts';
 
 /** The part of the screen that is left for the page. */
 const SIZES = {
@@ -49,7 +49,8 @@ test.describe('the table fits', () => {
 test.describe('every window fits', () => {
   const PHONES: Size[] = ['small Android phone', 'iPhone SE', 'iPhone 15 in Safari', 'iPad', 'laptop'];
   for (const locale of ['he', 'en'] as const) {
-    test(`over the table (${locale})`, async ({ enter }) => {
+    /** Sits down at a full table and looks at one window after the other. */
+    const sitDown = async (enter: Enter) => {
       const p = await enter('בודק', { prefs: { locale, ...solo(5, 'expanded') } });
       await p.page.locator('.home-main .big').click();
       await p.calm();
@@ -59,9 +60,14 @@ test.describe('every window fits', () => {
         await expect(p.dialog().last()).toBeVisible();
         const problems = await onEvery(p, PHONES, () => audit(p.page));
         if (Object.keys(problems).length) found[name] = problems;
-        if (close) await p.page.locator('.modal-close').last().click();
+        if (close) await p.close();
       };
-      await p.server.prepare(p, { moment: 'main', from: 30, hand: ['steal-ingredient', 'gain-ingredient', 'swap-number-rival', 'swap-customer-bank', 'steal-supplier'] });
+      return { p, found, look };
+    };
+
+    test(`the shop, trading and a rival (${locale})`, async ({ enter }) => {
+      const { p, found, look } = await sitDown(enter);
+      await p.server.prepare(p, { moment: 'main', from: 30 });
       await look('shop', () => p.at('shop').click());
       await look('shop, card', async () => {
         await p.at('shop').click();
@@ -69,6 +75,12 @@ test.describe('every window fits', () => {
       });
       await look('trade', () => p.page.locator('.controls button:has(svg)').nth(2).click());
       await look('rival', () => p.page.locator('.seat-open').first().click());
+      expect(found).toEqual({});
+    });
+
+    test(`the cards and the menu (${locale})`, async ({ enter }) => {
+      const { p, found, look } = await sitDown(enter);
+      await p.server.prepare(p, { moment: 'main', from: 30, hand: ['steal-ingredient', 'gain-ingredient', 'swap-number-rival', 'swap-customer-bank', 'steal-supplier'] });
       await look('hand', () => p.page.locator('.c-hand').click());
       await look('hand, a question', async () => {
         await p.page.locator('.c-hand').click();
@@ -79,7 +91,11 @@ test.describe('every window fits', () => {
         await p.page.locator('.c-menu').click();
         await p.page.locator('.menu-actions .btn').first().click();
       });
-      await p.page.locator('.modal-close').click();
+      expect(found).toEqual({});
+    });
+
+    test(`the bank and the questions (${locale})`, async ({ enter }) => {
+      const { p, found, look } = await sitDown(enter);
       await p.server.prepare(p, { moment: 'exchange', from: 20 });
       await look('bank', () => p.at('exchange').click());
       await p.server.prepare(p, { moment: 'seven', from: 10 });
@@ -106,7 +122,7 @@ test.describe('every window fits', () => {
         await p.page.locator(place).click();
         await expect(p.dialog()).toBeVisible();
         await look(name);
-        await p.page.locator('.modal-close').click();
+        await p.close();
         await expect(p.dialog()).toHaveCount(0);
       }
       for (const path of ['/play', '/create', '/join/12345']) {
@@ -167,7 +183,7 @@ test.describe('accessibility', () => {
       await p.page.locator(place).click();
       await expect(p.dialog()).toBeVisible();
       await look(name);
-      await p.page.locator('.modal-close').click();
+      await p.close();
     }
     for (const path of ['/play', '/create', '/join']) {
       await p.page.goto(path);
@@ -195,7 +211,7 @@ test.describe('accessibility', () => {
       await p.page.locator(place).click();
       await expect(p.dialog()).toBeVisible();
       await look(name);
-      await p.page.locator('.modal-close').click();
+      await p.close();
     }
     await p.server.prepare(p, { moment: 'exchange', from: 20 });
     await p.at('exchange').click();
