@@ -1,0 +1,56 @@
+# Dough District. Made from infrastructure/server/app.service: change it there and run infrastructure/provision.sh.
+[Unit]
+Description=Dough District game server
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+StartLimitIntervalSec=300
+StartLimitBurst=30
+
+[Service]
+Type=simple
+User=@APP@
+Group=@APP@
+# The folder behind the link is fixed when the service starts, so a running server never mixes two releases.
+WorkingDirectory=@SITE@/current
+EnvironmentFile=/etc/@APP@/server.env
+EnvironmentFile=@SITE@/current/release.env
+ExecStart=@NODE@ --enable-source-maps server.mjs
+Restart=always
+RestartSec=2
+# The server saves every running game before it stops.
+KillSignal=SIGTERM
+TimeoutStopSec=20
+SuccessExitStatus=143
+SyslogIdentifier=@APP@
+
+MemoryHigh=640M
+MemoryMax=896M
+TasksMax=128
+LimitNOFILE=16384
+
+# It needs the network and its database, and writes no files.
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+SystemCallArchitectures=native
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

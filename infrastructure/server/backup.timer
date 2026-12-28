@@ -1,0 +1,11 @@
+# Dough District. Made from infrastructure/server/backup.timer: change it there and run infrastructure/provision.sh.
+[Unit]
+Description=Dough District database backup every night
+
+[Timer]
+OnCalendar=*-*-* 04:20:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

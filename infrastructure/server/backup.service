@@ -1,0 +1,20 @@
+# Dough District. Made from infrastructure/server/backup.service: change it there and run infrastructure/provision.sh.
+[Unit]
+Description=Dough District database backup, with a trial restore
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+Group=postgres
+ExecStart=/usr/local/lib/@APP@/backup.sh @APP@
+SyslogIdentifier=@APP@-backup
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/@APP@
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
