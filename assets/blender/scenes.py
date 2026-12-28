@@ -509,7 +509,10 @@ def board():
     """Parchment with flour on a round board; the pizza is laid on it by the client at the same angle and scale."""
     wood = planks("board", "#d39a5c", "#a96c34", 0.42, "x", 0.5, 0.2)
     disc = lathe([(0, 0.0), (1.60, 0.0), (1.66, -0.03), (1.66, -0.12), (1.60, -0.15), (0, -0.15)], wood, 128, location=(0, 0, 0))
-    rounded_box((0.62, 0.42, 0.14), 0.06, wood, (1.86, 0, -0.075))
+    # The handle ends round, with a hole to hang it up, inside the picture.
+    rounded_box((0.34, 0.40, 0.14), 0.05, wood, (1.66, 0, -0.075))
+    lathe([(0, 0.0), (0.16, 0.0), (0.20, -0.04), (0.20, -0.10), (0.16, -0.14), (0, -0.14)], wood, 64, location=(1.79, 0, -0.005))
+    lathe([(0, 0.0), (0.062, 0.0), (0.066, -0.01), (0, -0.01)], material("hole", "#4a2a12", rough=0.9), 32, location=(1.84, 0, -0.002))
     paper = material("paper", "#f7ead0", rough=0.9, vary=0.5, vary_scale=3, vary_colour="#efdcb6", bump=0.35, bump_scale=7)
     n = 40
     verts, faces = [], []

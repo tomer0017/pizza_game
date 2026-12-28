@@ -243,7 +243,8 @@ def tuna():
     mid = ramp.color_ramp.elements.new(0.50)
     mid.color = srgb("#6fb1de")
     add = nodes.new("ShaderNodeMath")
-    add.operation, add.inputs[1].default_value = "MULTIPLY_ADD", 0.5
+    # The body lies on its back in its own axes: minus, for a dark back and a light belly.
+    add.operation, add.inputs[1].default_value = "MULTIPLY_ADD", -0.5
     add.inputs[2].default_value = 0.5
     links.new(sep.outputs["Z"], add.inputs[0])
     links.new(add.outputs[0], ramp.inputs["Fac"])
@@ -357,10 +358,10 @@ def sweetpotato():
 
 
 ITEMS = {
-    # name: (builder, zoom, vertical centre)
+    # name: (builder, zoom, vertical centre, horizontal centre)
     "dough": (dough, 2.55, 0.30), "sauce": (sauce, 2.15, 0.70), "cheese": (cheese, 2.55, 0.42), "onion": (onion, 2.45, 0.72),
-    "mushroom": (mushroom, 2.35, 0.66), "olive": (olive, 2.30, 0.60), "feta": (feta, 2.45, 0.62), "chili": (chili, 2.70, 0.38),
-    "pineapple": (pineapple, 2.95, 0.98), "tuna": (tuna, 2.70, 0.55), "artichoke": (artichoke, 2.35, 0.80), "sweetpotato": (sweetpotato, 2.65, 0.46),
+    "mushroom": (mushroom, 2.35, 0.66), "olive": (olive, 2.30, 0.60), "feta": (feta, 2.45, 0.62), "chili": (chili, 2.70, 0.38, -0.13),
+    "pineapple": (pineapple, 2.95, 0.98), "tuna": (tuna, 2.70, 0.55, 0.19), "artichoke": (artichoke, 2.35, 0.80), "sweetpotato": (sweetpotato, 2.65, 0.46),
 }
 
 
@@ -369,10 +370,10 @@ def main():
     quick = "--quick" in args()
     for name in names:
         reset(256 if quick else SIZE, 24 if quick else 96)
-        builder, zoom, centre = ITEMS[name]
+        builder, zoom, centre, *side = ITEMS[name]
         builder()
         studio()
-        camera(30, zoom, (0, 0, centre))
+        camera(30, zoom, (side[0] if side else 0, 0, centre))
         render(f"ingredients/{name}.png")
 
 
