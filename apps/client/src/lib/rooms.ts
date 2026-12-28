@@ -1,4 +1,4 @@
-import type { Invite, RoomSettings, RoomView } from '@dough/shared';
+import type { Invite, RequestBody, RequestName, RoomSettings, RoomView } from '@dough/shared';
 import { create } from 'zustand';
 import { words } from '../i18n/index.ts';
 import { ApiError } from './api.ts';
@@ -62,18 +62,24 @@ export const declineInvite = (invite: Invite) => {
   void ask('friend:decline', { inviteId: invite.id }).catch(() => {});
 };
 
-/** Requests that change the current room; the new state comes back by itself. */
-export async function change(work: Promise<unknown>): Promise<boolean> {
+const underway = new Set<string>();
+/** Changes the current room; the new state comes back by itself. Whoever taps twice asks once. */
+export async function change<N extends RequestName>(name: N, body: RequestBody<N>): Promise<boolean> {
+  const request = `${name} ${JSON.stringify(body)}`;
+  if (underway.has(request)) return false;
+  underway.add(request);
   try {
-    await work;
+    await ask(name, body);
     return true;
   } catch (error) {
     toastError(error);
     return false;
+  } finally {
+    underway.delete(request);
   }
 }
 export async function leaveRoom(): Promise<void> {
-  if (await change(ask('room:leave', {}))) {
+  if (await change('room:leave', {})) {
     useRooms.setState({ room: null });
     go('home', { replace: true });
   }

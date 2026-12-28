@@ -132,6 +132,7 @@ interface ModalProps {
 export function Modal({ title, onClose, children, className = '', aside, style }: ModalProps) {
   const t = useWords();
   const box = useRef<HTMLDivElement>(null);
+  const outside = useRef(false);
   const escape = useEffectEvent((e: KeyboardEvent) => {
     if (!onClose) return;
     e.stopPropagation();
@@ -158,7 +159,12 @@ export function Modal({ title, onClose, children, className = '', aside, style }
     };
   }, []);
   return (
-    <div className="modal-back" onPointerDown={(e) => e.target === e.currentTarget && onClose?.()}>
+    <div
+      className="modal-back"
+      onPointerDown={(e) => (outside.current = e.target === e.currentTarget)}
+      // Not before the finger is up again: the rest of the tap would press what lies behind the window.
+      onClick={(e) => outside.current && e.target === e.currentTarget && onClose?.()}
+    >
       <div className={`modal ${className}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box} style={style}>
         <header className="modal-head">
           <div className="modal-aside">{aside}</div>

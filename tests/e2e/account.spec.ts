@@ -104,7 +104,7 @@ test.describe('friends', () => {
 
   test('invite each other into a game with two taps', async ({ enter }) => {
     const [tomer, daniel] = await meet(enter, ['תומר', 'דניאל']);
-    await daniel.button('סגירה').click();
+    await daniel.close();
     await tomer.button('הזמן למשחק').click();
     const code = (await tomer.page.locator('.lobby-code b').textContent())!;
     const invite = daniel.page.getByRole('alertdialog', { name: 'הזמנה למשחק מתומר' });
@@ -122,7 +122,7 @@ test.describe('friends', () => {
 
   test('can say no, go offline and be blocked', async ({ enter }) => {
     const [a, b] = await meet(enter, ['מזמינה', 'עסוק']);
-    await b.button('סגירה').click();
+    await b.close();
     await a.button('הזמן למשחק').click();
     await b.page.getByRole('alertdialog').getByRole('button', { name: 'לא עכשיו' }).click();
     await expect(a.page.locator('.toast').filter({ hasText: 'ההזמנה נדחתה.' })).toBeVisible();

@@ -25,12 +25,17 @@ onIdentity((me) => {
 socket.on('friends:changed', () => void loadFriends());
 socket.on('friend:presence', ({ id, status }) => useFriends.setState((s) => ({ friends: s.friends.map((f) => (f.id === id ? { ...f, status } : f)) })));
 
-/** Changes the list and shows the answer of the server. */
-export async function edit(work: Promise<FriendsResponse>): Promise<void> {
+const underway = new Set<string>();
+/** Changes something about one person and shows the answer of the server. Whoever taps twice asks once. */
+export async function edit(work: (id: string) => Promise<FriendsResponse>, id: string): Promise<void> {
+  if (underway.has(id)) return;
+  underway.add(id);
   try {
-    useFriends.setState(await work);
+    useFriends.setState(await work(id));
   } catch (error) {
     toastError(error);
+  } finally {
+    underway.delete(id);
   }
 }
 
@@ -49,13 +54,16 @@ export async function addFriend(query: string): Promise<boolean> {
 
 /** Invites a friend to the current waiting room, or to a new one. */
 export async function inviteFriend(userId: string): Promise<void> {
+  if (useFriends.getState().invited.includes(userId)) return;
+  const forget = () => useFriends.setState((s) => ({ invited: s.invited.filter((id) => id !== userId) }));
+  useFriends.setState((s) => ({ invited: [...s.invited, userId] }));
   try {
     const room = await ask('friend:invite', { userId });
     useRooms.setState({ room });
-    useFriends.setState((s) => ({ invited: [...s.invited, userId] }));
-    setTimeout(() => useFriends.setState((s) => ({ invited: s.invited.filter((id) => id !== userId) })), 20_000);
+    setTimeout(forget, 20_000);
     go('room');
   } catch (error) {
+    forget();
     toastError(error);
   }
 }

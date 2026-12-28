@@ -21,7 +21,21 @@ function read(): Nav {
 }
 
 export const useNav = create<Nav>(() => read());
-window.addEventListener('popstate', () => useNav.setState(read()));
+
+/** Going back takes the browser a moment. Steps taken in between are written into its history once it has arrived. */
+let later: (() => void)[] | null = null;
+window.addEventListener('popstate', () => {
+  const steps = later ?? [];
+  later = null;
+  // The screen shows already where these steps lead.
+  if (steps.length) for (const step of steps) step();
+  else useNav.setState(read());
+});
+function write(how: 'pushState' | 'replaceState', state: { sheet?: Sheet }, path?: string): void {
+  const step = () => history[how](state, '', path);
+  if (later) later.push(step);
+  else step();
+}
 
 /** Opens a screen. The Back button of the device returns to the one before. */
 export function go(screen: Screen, options: { replace?: boolean; code?: string } = {}): void {
@@ -29,15 +43,18 @@ export function go(screen: Screen, options: { replace?: boolean; code?: string }
   const path = PATHS[screen] + (code ? `/${code}` : '');
   const now = useNav.getState();
   if (now.screen === screen && now.code === code && !now.sheet) return;
-  history[replace || now.sheet ? 'replaceState' : 'pushState']({}, '', path);
+  write(replace || now.sheet ? 'replaceState' : 'pushState', {}, path);
   useNav.setState({ screen, sheet: null, code });
 }
 
 export function openSheet(sheet: Sheet): void {
-  if (useNav.getState().sheet) history.replaceState({ sheet }, '');
-  else history.pushState({ sheet }, '');
+  write(useNav.getState().sheet ? 'replaceState' : 'pushState', { sheet });
   useNav.setState({ sheet });
 }
 export function closeSheet(): void {
-  if (useNav.getState().sheet) history.back();
+  if (!useNav.getState().sheet) return;
+  // Gone at once: a second tap on the same button must not go back once more.
+  useNav.setState({ sheet: null });
+  later ??= [];
+  history.back();
 }

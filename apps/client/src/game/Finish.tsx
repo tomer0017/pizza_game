@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { ranking } from './ranking.ts';
 import { useWords } from '../i18n/index.ts';
 import { art } from '../lib/art.ts';
-import { ask } from '../lib/net.ts';
 import { useReducedMotion } from '../lib/prefs.ts';
 import { change, leaveRoom, useRooms } from '../lib/rooms.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -90,10 +89,10 @@ export function Finish() {
           ))}
         </ol>
         <footer>
-          <Button tone="green" icon="restart" glow={!waiting} disabled={waiting} onClick={() => void change(ask('room:rematch', { again: true }))}>
+          <Button tone="green" icon="restart" glow={!waiting} disabled={waiting} onClick={() => void change('room:rematch', { again: true })}>
             {waiting ? t.finish.waiting : t.finish.again}
           </Button>
-          {waiting && room?.hostId === view.you && <Button onClick={() => void change(ask('room:start', {}))}>{t.finish.startNow}</Button>}
+          {waiting && room?.hostId === view.you && <Button onClick={() => void change('room:start', {})}>{t.finish.startNow}</Button>}
           <Button icon="door" onClick={() => void leaveRoom()}>
             {t.finish.home}
           </Button>

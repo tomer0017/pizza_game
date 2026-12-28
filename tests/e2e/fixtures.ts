@@ -54,11 +54,14 @@ export class Player {
   readonly server: GameServer;
   /** Everything the console complained about. A test ends well only if this stays empty. */
   problems: string[] = [];
+  /** Plays with a finger: the browser then makes a click out of a tap, which is not the same as a mouse. */
+  private readonly touch: boolean;
 
-  private constructor(name: string, page: Page, server: GameServer) {
+  private constructor(name: string, page: Page, server: GameServer, touch: boolean) {
     this.name = name;
     this.page = page;
     this.server = server;
+    this.touch = touch;
     page.on('console', (m) => m.type() === 'error' && this.problems.push(`${name}: ${m.text()} (${m.location().url})`));
     page.on('pageerror', (e) => this.problems.push(`${name}: ${e.stack ?? e.message}`));
   }
@@ -71,20 +74,19 @@ export class Player {
       },
       { music: false, fullscreen: false, hints: 'off', ...prefs },
     );
-    const player = new Player(name, await context.newPage(), server);
+    const player = new Player(name, await context.newPage(), server, options.hasTouch ?? false);
     await player.page.goto(path);
     return player;
   }
 
   /** The same person opens another tab, or comes back later. */
   async again(path = '/'): Promise<Player> {
-    const player = new Player(this.name, await this.page.context().newPage(), this.server);
+    const player = new Player(this.name, await this.page.context().newPage(), this.server, this.touch);
     await player.page.goto(path);
     return player;
   }
 
   async leaveBrowser(): Promise<void> {
-    // The test runner takes a last picture in between, which our content policy does not like in Safari.
     this.page.removeAllListeners('console');
     await this.page.context().close();
   }
@@ -105,6 +107,12 @@ export class Player {
     return this.page.locator('[data-at="primary"]');
   }
   at = (place: string) => this.page.locator(`[data-at="${place}"]`);
+
+  /** Closes the window on top. Because many people tap twice, the same place takes no other tap for a moment. */
+  async close(): Promise<void> {
+    await this.page.locator('.modal-close').last().click();
+    await this.page.waitForTimeout(420);
+  }
 
   // ------------------------------------------------------------- who and where
 
@@ -238,7 +246,8 @@ export class Player {
     });
     if (!next) return false;
     // The table may move on between looking and pressing; then the next look decides again.
-    await this.page.locator(next).first().click({ timeout: 1500 }).catch(() => {});
+    const button = this.page.locator(next).first();
+    await (this.touch ? button.tap({ timeout: 1500 }) : button.click({ timeout: 1500 })).catch(() => {});
     return true;
   }
 
@@ -313,7 +322,7 @@ export async function befriend(a: Player, b: Player): Promise<void> {
     await profile.getByLabel('שם במשחק').fill(p.name);
     await profile.getByLabel('שם במשחק').press('Enter');
     await expect.poll(async () => (await p.me())?.name).toBe(p.name);
-    await p.button('סגירה').click();
+    await p.close();
   }
   await a.button(/^חברים/).click();
   await a.page.getByLabel('הוספת חבר').fill((await b.me())!.username);
@@ -337,13 +346,15 @@ export const test = base.extend<{ enter: Enter }, { speed: number; server: GameS
     },
     { scope: 'worker' },
   ],
-  enter: async ({ browser, server, contextOptions }, use) => {
+  enter: async ({ browser, server, contextOptions }, use, test) => {
     const players: Player[] = [];
     await use(async (name, { browser: other, server: elsewhere, ...setup } = {}) => {
       const player = await Player.enter(other ?? browser, elsewhere ?? server, name, { ...contextOptions, ...setup });
       players.push(player);
       return player;
     });
+    // Of a test that has failed the runner takes a picture, with a style that our content policy refuses in Safari.
+    if (test.errors.length) for (const p of players) p.forgive(/Refused to apply a stylesheet/);
     const problems = players.flatMap((p) => p.problems);
     await Promise.all(players.map((p) => p.leaveBrowser().catch(() => {})));
     expect(problems, 'the browser console stays clean').toEqual([]);

@@ -3,7 +3,6 @@ import { BOT_NAMES, type AvatarId, type RoomSettings, type RoomView } from '@dou
 import { useWords } from '../i18n/index.ts';
 import { preloadGame } from '../lib/art.ts';
 import { openSheet } from '../lib/nav.ts';
-import { ask } from '../lib/net.ts';
 import { usePrefs } from '../lib/prefs.ts';
 import { change, leaveRoom, roomLink } from '../lib/rooms.ts';
 import { useSession } from '../lib/session.ts';
@@ -82,7 +81,7 @@ export function Lobby({ room }: { room: RoomView }) {
                 </>
               )}
             </small>
-            {host && s.id !== me?.id && <Button tone="red" icon="close" className="lobby-remove" aria-label={`${t.lobby.remove}: ${name(s)}`} onClick={() => void change(ask('room:remove', { id: s.id }))} />}
+            {host && s.id !== me?.id && <Button tone="red" icon="close" className="lobby-remove" aria-label={`${t.lobby.remove}: ${name(s)}`} onClick={() => void change('room:remove', { id: s.id })} />}
           </li>
         ))}
         {Array.from({ length: empty }, (_, i) => (
@@ -90,7 +89,7 @@ export function Lobby({ room }: { room: RoomView }) {
             <Icon name="person" />
             <span>{t.lobby.vacant}</span>
             {host && (
-              <Button icon="bot" onClick={() => void change(ask('room:add-bot', {}))}>
+              <Button icon="bot" onClick={() => void change('room:add-bot', {})}>
                 {t.lobby.addBot}
               </Button>
             )}
@@ -103,7 +102,7 @@ export function Lobby({ room }: { room: RoomView }) {
           <span>{facts.join(' · ')}</span>
         </button>
         {host ? (
-          <Button tone="green" className="big" icon="play" disabled={!enough} glow={enough && !empty} onClick={() => void change(ask('room:start', {}))}>
+          <Button tone="green" className="big" icon="play" disabled={!enough} glow={enough && !empty} onClick={() => void change('room:start', {})}>
             {t.lobby.start}
           </Button>
         ) : (
@@ -113,7 +112,7 @@ export function Lobby({ room }: { room: RoomView }) {
       </div>
       {editing && (
         <Modal title={t.lobby.settings} onClose={() => setEditing(false)}>
-          <GameSettings value={settings} disabled={!host} onChange={(next: RoomSettings) => void change(ask('room:update', { settings: next }))} />
+          <GameSettings value={settings} disabled={!host} onChange={(next: RoomSettings) => void change('room:update', { settings: next })} />
         </Modal>
       )}
     </Frame>

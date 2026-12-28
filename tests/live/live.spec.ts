@@ -125,7 +125,7 @@ test('friends find each other, and an invitation leads into the same room', asyn
   const browser = await launch(chromium);
   const [a, b] = await Promise.all([Player.enter(browser, server, 'יעל', phone('Pixel 7')), Player.enter(browser, server, 'אדם', phone('iPhone 15'))]);
   await befriend(a, b);
-  await b.button('סגירה').click();
+  await b.close();
   await a.button('הזמן למשחק').click();
   await b.page.getByRole('alertdialog', { name: 'הזמנה למשחק מיעל' }).getByRole('button', { name: 'הצטרף' }).click();
   await expect(b.page.locator('.lobby-code b')).toHaveText((await a.page.locator('.lobby-code b').textContent())!);

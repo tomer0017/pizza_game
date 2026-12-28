@@ -158,7 +158,7 @@ test.describe('a turn', () => {
       const pay = shop.getByRole('button', { name: /^קנייה/ });
       if (await pay.isDisabled()) {
         await expect(shop.locator('.why')).toHaveText(/\S/);
-        await p.button('סגירה').click();
+        await p.close();
         return false;
       }
       await pay.click();
@@ -206,7 +206,7 @@ test.describe('a turn', () => {
     await expect(p.page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(p.dialog('הגדרות')).toBeVisible();
     await p.page.getByRole('radio', { name: 'English' }).click();
-    await p.button('Close').click();
+    await p.close();
     await p.page.reload();
     await expect(p.page.locator('html')).toHaveAttribute('lang', 'en');
     await p.button('Play now').click();

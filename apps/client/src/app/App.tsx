@@ -159,7 +159,7 @@ function Invites() {
             icon="check"
             glow
             onClick={() => {
-              if (useNav.getState().sheet) closeSheet();
+              closeSheet();
               void acceptInvite(invite);
             }}
           >

@@ -87,6 +87,7 @@ export function ProfileSheet() {
   /** What is typed; null shows the saved name. */
   const [username, setUsername] = useState<string | null>(null);
   const [mail, setMail] = useState('');
+  const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const save = async (change: Parameters<typeof updateMe>[0]) => {
@@ -102,11 +103,15 @@ export function ProfileSheet() {
   };
   const sendLink = async (e: FormEvent) => {
     e.preventDefault();
+    if (sending) return;
+    setSending(true);
     try {
       await api.emailLink(mail.trim(), locale);
       setSent(true);
     } catch (error) {
       toastError(error);
+    } finally {
+      setSending(false);
     }
   };
   const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => e.key === 'Enter' && e.currentTarget.blur();
@@ -252,10 +257,10 @@ export function FriendsSheet() {
           <li key={f.id} className="friend new">
             {person(f)}
             <span className="friend-state">{t.friends.wants}</span>
-            <Button tone="green" icon="check" onClick={() => void edit(api.acceptFriend(f.id))}>
+            <Button tone="green" icon="check" onClick={() => void edit(api.acceptFriend, f.id)}>
               {t.friends.accept}
             </Button>
-            <Button icon="close" aria-label={t.friends.reject} onClick={() => void edit(api.removeFriend(f.id))} />
+            <Button icon="close" aria-label={t.friends.reject} onClick={() => void edit(api.removeFriend, f.id)} />
           </li>
         ))}
         {[...friends]
@@ -268,10 +273,10 @@ export function FriendsSheet() {
               </span>
               {open === f.id ? (
                 <>
-                  <Button icon="minus" onClick={() => void edit(api.removeFriend(f.id))}>
+                  <Button icon="minus" onClick={() => void edit(api.removeFriend, f.id)}>
                     {t.friends.remove}
                   </Button>
-                  <Button tone="red" icon="block" onClick={() => void edit(api.block(f.id))}>
+                  <Button tone="red" icon="block" onClick={() => void edit(api.block, f.id)}>
                     {t.friends.block}
                   </Button>
                   <Button icon="close" aria-label={t.common.cancel} onClick={() => setOpen(null)} />
@@ -292,14 +297,14 @@ export function FriendsSheet() {
           <li key={f.id} className="friend">
             {person(f)}
             <span className="friend-state">{t.friends.pending}</span>
-            <Button icon="close" aria-label={t.common.cancel} onClick={() => void edit(api.removeFriend(f.id))} />
+            <Button icon="close" aria-label={t.common.cancel} onClick={() => void edit(api.removeFriend, f.id)} />
           </li>
         ))}
         {blocked.map((f) => (
           <li key={f.id} className="friend">
             {person(f)}
             <span className="friend-state">{t.friends.blocked}</span>
-            <Button onClick={() => void edit(api.unblock(f.id))}>{t.friends.unblock}</Button>
+            <Button onClick={() => void edit(api.unblock, f.id)}>{t.friends.unblock}</Button>
           </li>
         ))}
       </ul>

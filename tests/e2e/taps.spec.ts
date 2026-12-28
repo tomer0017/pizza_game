@@ -1,0 +1,170 @@
+import { setTimeout as wait } from 'node:timers/promises';
+import type { Locator } from '@playwright/test';
+import { befriend, expect, gather, test, type Player } from './fixtures.ts';
+
+/** With a finger, not with a mouse: the browser makes a click out of it only when the finger is up again. */
+async function tap(p: Player, at: Locator, times = 1): Promise<void> {
+  const box = (await at.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  // A finger does not wait until the screen has reacted to the first tap.
+  await Promise.all(Array.from({ length: times }, (_, i) => wait(i * 110).then(() => p.page.touchscreen.tap(x, y))));
+  // Time for everything that a stray tap would set off.
+  await wait(420);
+}
+const windows = (p: Player) => p.dialog().evaluateAll((all) => all.map((d) => d.getAttribute('aria-label')));
+const path = (p: Player) => new URL(p.page.url()).pathname;
+
+test('two taps open a window, and two taps close it', async ({ enter }) => {
+  const p = await enter('כפול');
+  for (const name of ['הגדרות', /^חברים/, 'פרופיל']) {
+    await tap(p, p.button(name), 2);
+    expect(await windows(p), `opening ${name}`).toHaveLength(1);
+    await tap(p, p.button('סגירה'), 2);
+    expect(await windows(p), `closing ${name}`).toEqual([]);
+    expect(path(p)).toBe('/');
+  }
+  // On another page the second tap must not change the first setting that happens to lie there.
+  await tap(p, p.button('צור חדר'), 2);
+  await expect(p.page.getByRole('switch', { name: 'ניקוד יריבים גלוי' })).toHaveAttribute('aria-checked', 'false');
+  await p.button('חזרה').click();
+
+  await p.playNow();
+  await p.server.prepare(p, { moment: 'exchange', from: 20, hand: ['gain-ingredient', 'steal-ingredient'] });
+  const code = await p.code();
+  const { seq } = (await p.server.truth(code)).state;
+  const places = { shop: p.at('shop'), bank: p.at('exchange'), trade: p.button('מסחר'), cards: p.page.locator('.c-hand'), menu: p.button('תפריט'), 'first rival': p.page.locator('.seat-open').first(), 'last rival': p.page.locator('.seat-open').last() };
+  for (const [name, place] of Object.entries(places)) {
+    await tap(p, place, 2);
+    expect(await windows(p), `opening ${name}`).toHaveLength(1);
+    await tap(p, p.button('סגירה'), 2);
+    expect(await windows(p), `closing ${name}`).toEqual([]);
+  }
+  // A window over a window.
+  await p.button('תפריט').click();
+  await tap(p, p.button('איך משחקים'), 2);
+  expect(await windows(p)).toEqual(['תפריט', 'איך משחקים']);
+  await tap(p, p.button('סגירה').last(), 2);
+  expect(await windows(p)).toEqual(['תפריט']);
+  expect(path(p)).toBe('/table');
+  // Leaving the game takes a decision, not a double tap.
+  await tap(p, p.button('יציאה מהמשחק'), 2);
+  expect(await windows(p)).toEqual(['יציאה מהמשחק']);
+  expect((await p.server.truth(code)).state.seq, 'nothing was done in the game').toBe(seq);
+});
+
+test('a tap beside a window closes it and presses nothing behind it', async ({ enter }) => {
+  const p = await enter('ליד');
+  await p.playNow();
+  await p.server.prepare(p, { moment: 'main', from: 20, hand: ['gain-ingredient'] });
+  const code = await p.code();
+  const { seq } = (await p.server.truth(code)).state;
+  for (const behind of [p.at('end'), p.at('shop'), p.page.locator('.c-hand')]) {
+    await p.button('תפריט').click();
+    await expect(p.dialog('תפריט')).toBeVisible();
+    await tap(p, behind);
+    expect(await windows(p)).toEqual([]);
+    expect((await p.server.truth(code)).state.seq, 'nothing was done in the game').toBe(seq);
+  }
+  // Without a window the same button works.
+  await tap(p, p.at('end'));
+  await expect.poll(async () => (await p.server.truth(code)).state.seq).toBeGreaterThan(seq);
+});
+
+test('the Back button closes a window, whatever was opened and closed before', async ({ enter }) => {
+  const p = await enter('חזרה');
+  await p.button('הגדרות').click();
+  await expect(p.dialog()).toBeVisible();
+  await p.page.goBack();
+  await expect(p.dialog()).toHaveCount(0);
+  expect(path(p)).toBe('/');
+  // The next window opens before the browser has gone back from the last one.
+  await p.button('הגדרות').click();
+  await p.page.evaluate(() => ['.modal-close', '.me-chip'].forEach((x) => document.querySelector<HTMLElement>(x)!.click()));
+  await wait(300);
+  expect(await windows(p)).toEqual(['הפרופיל שלי']);
+  await p.page.goBack();
+  await expect(p.dialog()).toHaveCount(0);
+  expect(path(p)).toBe('/');
+  // The same with another page.
+  await p.button('הגדרות').click();
+  await p.page.evaluate(() => ['.modal-close', '.home-options'].forEach((x) => document.querySelector<HTMLElement>(x)!.click()));
+  await wait(300);
+  expect(path(p)).toBe('/play');
+  await expect(p.button('מתחילים')).toBeVisible();
+  await p.page.goBack();
+  await expect(p.button('שחק עכשיו')).toBeVisible();
+  expect(path(p)).toBe('/');
+});
+
+test('two taps on a switch turn it once, two taps on a key count twice', async ({ enter }) => {
+  const p = await enter('מתג');
+  await p.button('הגדרות').click();
+  const music = p.page.getByRole('switch', { name: 'מוזיקה' });
+  await expect(music).toHaveAttribute('aria-checked', 'false');
+  await tap(p, music, 2);
+  await expect(music).toHaveAttribute('aria-checked', 'true');
+  await tap(p, music, 2);
+  await expect(music).toHaveAttribute('aria-checked', 'false');
+  await p.button('סגירה').click();
+  await p.button('הצטרף לחדר').click();
+  for (const digit of ['4', '7']) await tap(p, p.page.locator('.keypad').getByRole('button', { name: digit, exact: true }), 2);
+  await expect(p.page.locator('.code')).toHaveText('4477');
+});
+
+test('two taps ask the server once', async ({ enter, server }) => {
+  const guests = async () => Number((await server.sql<{ n: string }>('select count(*) as n from users'))[0]!.n);
+  const before = await guests();
+  const p = await enter('חדשה');
+  const complaint = p.page.locator('.toast');
+  await p.button('צור חדר').click();
+  await p.turn('מחשב במקומות פנויים', false);
+  await p.page.getByLabel('השם שלך').fill('חדשה');
+  await tap(p, p.button('פתיחת החדר'), 2);
+  await expect(p.page.locator('.lobby-code b')).toHaveText(/^\d{6}$/);
+  expect((await p.me())!.name).toBe('חדשה');
+  expect(await guests(), 'one guest').toBe(before + 1);
+  await tap(p, p.button('הוספת מחשב').first(), 2);
+  await expect(p.page.locator('.lobby-seat:not(.vacant)')).toHaveCount(2);
+  await tap(p, p.page.locator('.lobby-remove'), 2);
+  await expect(p.page.locator('.lobby-seat:not(.vacant)')).toHaveCount(1);
+  await p.button('הוספת מחשב').first().click();
+  await expect(p.page.locator('.lobby-seat:not(.vacant)')).toHaveCount(2);
+  await tap(p, p.button('התחלת משחק'), 2);
+  await expect(p.table).toBeVisible();
+  await expect(complaint).toHaveCount(0);
+  await p.calm();
+  await p.button('תפריט').click();
+  await p.button('יציאה מהמשחק').click();
+  await tap(p, p.dialog().getByRole('button', { name: 'יציאה מהמשחק' }), 2);
+  await expect(p.button('שחק עכשיו')).toBeVisible();
+  await expect(complaint).toHaveCount(0);
+});
+
+test('two taps say yes to a friend and to an invitation once', async ({ enter }) => {
+  const [a, b] = [await enter('אבא'), await enter('בן')];
+  await befriend(a, b);
+  // The invitation comes while the list of friends is still open, and leads into the room.
+  await tap(a, a.dialog('חברים').getByRole('button', { name: 'הזמן למשחק' }), 2);
+  await expect(a.page.locator('.lobby-code b')).toHaveText(/^\d{6}$/);
+  await tap(b, b.page.locator('.invite').getByRole('button').first(), 2);
+  await expect(b.page.locator('.lobby-code b')).toHaveText((await a.page.locator('.lobby-code b').textContent())!);
+  await expect(a.page.locator('.lobby-seat:not(.vacant)')).toHaveCount(2);
+  expect(path(b)).toBe('/table');
+  for (const p of [a, b]) await expect(p.page.locator('.toast')).toHaveCount(0);
+  // The way back leads home, not into the list that was closed.
+  await b.page.goBack();
+  await expect(b.button('חזרה לחדר')).toBeVisible();
+  expect(await windows(b)).toEqual([]);
+});
+
+test('two taps ask for another game once', async ({ enter }) => {
+  const { players } = await gather(enter, ['ראשון', 'שנייה']);
+  const [a, b] = players as [Player, Player];
+  await a.server.prepare(a, { moment: 'lastPizza' });
+  await a.play(a.isOver);
+  await expect(b.page.locator('.finish')).toBeVisible();
+  for (const p of [a, b]) await tap(p, p.button('משחק חוזר'), 2);
+  for (const p of [a, b]) await p.calm();
+  await expect(a.page.locator('.toast.bad')).toHaveCount(0);
+  await expect(b.page.locator('.toast.bad')).toHaveCount(0);
+});

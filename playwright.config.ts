@@ -10,7 +10,8 @@ const everywhere = { locale: 'he-IL', timezoneId: 'Asia/Jerusalem', serviceWorke
 export default defineConfig({
   testDir: 'tests/e2e',
   outputDir: 'test-results',
-  timeout: 60_000,
+  // The machines of GitHub are several times slower, and a second try is recorded as well.
+  timeout: process.env.CI ? 120_000 : 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
@@ -23,7 +24,7 @@ export default defineConfig({
   webServer: { command: 'node tests/e2e/server.ts', url: `http://127.0.0.1:${process.env.E2E_PORT ?? 3499}`, stdout: 'pipe', timeout: 60_000, gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 } },
   projects: [
     { name: 'android', testIgnore: /keyboard/, use: { browserName: 'chromium', contextOptions: { ...everywhere, ...sideways('Pixel 7') } } },
-    { name: 'iphone', testMatch: /(solo|devices)\.spec/, use: { browserName: 'webkit', contextOptions: { ...everywhere, ...sideways('iPhone 15') } } },
+    { name: 'iphone', testMatch: /(solo|devices|taps)\.spec/, use: { browserName: 'webkit', contextOptions: { ...everywhere, ...sideways('iPhone 15') } } },
     { name: 'desktop', testMatch: /keyboard\.spec/, use: { browserName: 'chromium', contextOptions: { ...everywhere, viewport: { width: 1440, height: 900 } } } },
   ],
 });

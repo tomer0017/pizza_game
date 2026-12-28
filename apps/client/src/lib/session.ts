@@ -45,8 +45,14 @@ export async function identify(): Promise<void> {
   }
 }
 
-/** Makes sure there is a player. A new guest needs nothing but a tap; a name can be given or changed at any time. */
-export async function ensurePlayer(name?: string): Promise<Me> {
+let coming: Promise<Me> | null = null;
+/**
+ * Makes sure there is a player. A new guest needs nothing but a tap; a name can be given or changed at any time.
+ * Whoever taps twice is still one guest.
+ */
+export const ensurePlayer = (name?: string): Promise<Me> => (coming ??= arrive(name).finally(() => (coming = null)));
+
+async function arrive(name?: string): Promise<Me> {
   const { me } = useSession.getState();
   const wanted = name?.trim();
   if (me) {
