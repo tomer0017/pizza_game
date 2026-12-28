@@ -36,9 +36,11 @@ export function Shop() {
   const { economy } = rules;
 
   const offer = (id: IngredientId) => {
-    const supplier = shop.suppliers.find((s) => s.ingredient === id);
     const number = shop.numbers.find((n) => n.ingredient === id);
-    return number ? { kind: 'number' as const, price: economy.numberPrice, blocked: number.blocked, left: null } : { kind: 'supplier' as const, price: economy.supplierPrice, blocked: supplier?.blocked ?? 'protected', left: supplier?.left ?? 0 };
+    if (number) return { kind: 'number' as const, price: economy.numberPrice, blocked: number.blocked, left: null };
+    // Everybody keeps the suppliers of the base, so only toppings get here.
+    const { blocked, left } = shop.suppliers.find((s) => s.ingredient === id)!;
+    return { kind: 'supplier' as const, price: economy.supplierPrice, blocked, left };
   };
   const chosen = item === 'card' ? null : offer(item);
   const blocked = item === 'card' ? shop.card : chosen!.blocked;

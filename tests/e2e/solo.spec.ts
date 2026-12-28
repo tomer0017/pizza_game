@@ -148,35 +148,30 @@ test.describe('a turn', () => {
   test('the shop sells a supplier, a number and a card', async ({ enter }) => {
     const p = await enter('קונה');
     await p.playNow();
-    await p.server.prepare(p, { moment: 'main', from: 4 });
+    await p.server.prepare(p, { moment: 'main', from: 4, coins: 20 });
     const [id, code] = [await p.id(), await p.code()];
     const mine = async () => (await p.server.truth(code)).state.players.find((x) => x.id === id)!;
-    const buy = async (tile: string) => {
+    const names = { onion: 'בצל', mushroom: 'פטריות', olive: 'זיתים', feta: 'בולגרית', chili: 'צ׳ילי' } as const;
+    const { state } = await p.server.truth(code);
+    const before = await mine();
+    const wanted = (Object.keys(names) as (keyof typeof names)[]).find((i) => !before.suppliers[i] && state.bank.suppliers[i]! > 0)!;
+    let { coins } = before;
+    for (const [tile, happened] of [
+      [names[wanted], async () => (await mine()).suppliers[wanted]?.length],
+      [names[wanted], async () => (await mine()).suppliers[wanted]!.length - 1],
+      ['קלף פעולה', async () => (await mine()).hand.length - before.hand.length],
+    ] as const) {
       await p.at('shop').click();
       const shop = p.dialog('החנות');
       await shop.getByRole('radio', { name: tile }).click();
-      const pay = shop.getByRole('button', { name: /^קנייה/ });
-      if (await pay.isDisabled()) {
-        await expect(shop.locator('.why')).toHaveText(/\S/);
-        await p.close();
-        return false;
-      }
-      await pay.click();
+      // It has to be possible: a button that is switched off, even with a good reason, sells nothing.
+      await shop.getByRole('button', { name: /^קנייה/ }).click();
       await expect(shop).toHaveCount(0);
-      return true;
-    };
-    let before = await mine();
-    const wanted = (['onion', 'mushroom', 'olive', 'feta', 'chili'] as const).find((i) => !before.suppliers[i])!;
-    const names = { onion: 'בצל', mushroom: 'פטריות', olive: 'זיתים', feta: 'בולגרית', chili: 'צ׳ילי' };
-    for (const [tile, happened] of [
-      [names[wanted], async () => (await mine()).suppliers[wanted]?.length === 1],
-      ['בצק', async () => (await mine()).suppliers.dough!.length > (before.suppliers.dough?.length ?? 0)],
-      ['קלף פעולה', async () => (await mine()).hand.length === before.hand.length + 1],
-    ] as const) {
-      before = await mine();
-      if (await buy(tile)) await expect.poll(happened).toBe(true);
-      else expect(await mine()).toEqual(before);
-      await expect(p.at(`${id}/coins`).locator('.count')).toHaveText(String((await mine()).coins));
+      expect(await happened(), tile).toBe(1);
+      const now = await mine();
+      expect(now.coins).toBeLessThan(coins);
+      ({ coins } = now);
+      await expect(p.at(`${id}/coins`).locator('.count')).toHaveText(String(coins));
     }
   });
 
