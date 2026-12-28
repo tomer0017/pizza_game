@@ -94,6 +94,39 @@ describe('a waiting room', () => {
     expect(room.seats.map((s) => s.name)).toEqual(['דניאל', 'דניאל 2']);
     [a, b].forEach((p) => p.close());
   });
+
+  it('gives everybody a face of their own', async () => {
+    // All guests of these tests come with the same face.
+    const players = await Promise.all(['א', 'ב', 'ג'].map((n) => Player.guest(server, n)));
+    const [a, b, c] = players as [Player, Player, Player];
+    const faces = () => a.room!.seats.map((s) => s.avatar);
+    const { code } = await a.request('room:create', { settings: settings({ seats: 5 }) });
+    await b.request('room:join', { code });
+    await a.request('room:add-bot', {});
+    await c.request('room:join', { code });
+    await a.until(() => a.room!.seats.length === 4);
+    expect(new Set(faces()).size).toBe(4);
+    // Whoever was here first keeps theirs.
+    expect(faces()[0]).toBe('marco');
+
+    // The computer gives way when a person picks its face, and is somebody else from then on.
+    const bot = a.room!.seats.find((s) => s.bot)!;
+    await b.http('PATCH', '/api/me', { avatar: bot.avatar });
+    await a.until(() => a.room!.seats.find((s) => s.id === b.me.id)!.avatar === bot.avatar);
+    expect(new Set(faces()).size).toBe(4);
+    expect(a.room!.seats.find((s) => s.bot)!.name).not.toBe(bot.name);
+
+    // A person does not: the other one keeps what they had.
+    const mine = a.room!.seats.find((s) => s.id === c.me.id)!.avatar;
+    await c.http('PATCH', '/api/me', { avatar: bot.avatar, name: 'גימל' });
+    await a.until(() => a.room!.seats.some((s) => s.name === 'גימל'));
+    expect(a.room!.seats.find((s) => s.id === c.me.id)!.avatar).toBe(mine);
+
+    await a.request('room:start', {});
+    await a.until(() => a.view);
+    expect(new Set(a.view!.players.map((p) => p.avatar)).size).toBe(5);
+    players.forEach((p) => p.close());
+  });
 });
 
 describe('a running game', () => {

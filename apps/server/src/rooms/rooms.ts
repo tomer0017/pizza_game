@@ -130,7 +130,8 @@ export class Rooms {
     this.makeFree(user.id, leaveCurrent);
     // Somebody who left the last game early finds a computer in their old chair; it gets a name tag of its own.
     for (const s of room.seats) if (s.id === user.id) s.id = botId();
-    room.seats.push({ id: user.id, name: this.uniqueName(room, user.name), avatar: user.avatar, bot: null, again: false });
+    const avatar = this.faceFor(room, user);
+    room.seats.push({ id: user.id, name: this.uniqueName(room, user.name), avatar, bot: null, again: false });
     this.byUser.set(user.id, room);
     this.changed(room);
     return this.view(room);
@@ -315,7 +316,7 @@ export class Rooms {
     const room = this.byUser.get(user.id);
     if (!room || room.status !== 'lobby') return;
     const seat = room.seats.find((s) => s.id === user.id)!;
-    seat.avatar = user.avatar;
+    seat.avatar = this.faceFor(room, user);
     seat.name = this.uniqueName(room, user.name, user.id);
     this.changed(room);
   }
@@ -429,10 +430,25 @@ export class Rooms {
     }
   }
 
-  private newBot(room: Room): RoomSeat {
+  /** There are more faces than chairs, so one is always free. */
+  private freeFace(room: Room): AvatarId {
     const used = new Set(room.seats.map((s) => s.avatar));
     const free = AVATARS.filter((a) => !used.has(a));
-    const avatar: AvatarId = (free.length ? free : AVATARS)[randomInt((free.length ? free : AVATARS).length)]!;
+    return free[randomInt(free.length)]!;
+  }
+
+  /**
+   * The face of a person at this table: their own, unless somebody else was here with it first. Two people who look the
+   * same are hard to tell apart. Computer players always give way.
+   */
+  private faceFor(room: Room, user: Player): string {
+    room.seats = room.seats.map((s) => (s.bot && s.avatar === user.avatar ? this.newBot(room) : s));
+    if (!room.seats.some((s) => s.id !== user.id && s.avatar === user.avatar)) return user.avatar;
+    return room.seats.find((s) => s.id === user.id)?.avatar ?? this.freeFace(room);
+  }
+
+  private newBot(room: Room): RoomSeat {
+    const avatar = this.freeFace(room);
     return { id: botId(), name: this.uniqueName(room, BOT_NAMES[avatar].he), avatar, bot: room.settings.botLevel, again: false };
   }
 
