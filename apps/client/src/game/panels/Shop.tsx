@@ -81,7 +81,7 @@ export function Shop() {
           </>
         ) : (
           <>
-            <h3>{chosen!.kind === 'number' ? `${t.shop.numbers}: ${t.ingredients[item]}` : t.ingredients[item]}</h3>
+            <h3>{chosen!.kind === 'number' ? t.shop.numbers : t.ingredients[item]}</h3>
             <p>{t.shop.brings(rules.ingredients.find((i) => i.id === item)!.kind === 'base' ? rules.turn.yieldBase : rules.turn.yieldTopping, t.ingredients[item])}</p>
             <div className="market" role="radiogroup" aria-label={t.shop.pickNumber}>
               {view.market.map((n, i) => (

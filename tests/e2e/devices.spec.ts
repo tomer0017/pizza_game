@@ -122,6 +122,23 @@ test.describe('every window fits', () => {
           await p.at('shop').click();
           await p.page.locator('.tile-card').click();
         });
+        await p.at('shop').click();
+        // Every article has its own words about what it brings and why it cannot be bought.
+        const articles = await onEvery(p, PHONES, () =>
+          p.page.evaluate(async () => {
+            const body = document.querySelector('.shop .modal-body')!;
+            const tall: string[] = [];
+            for (const tile of document.querySelectorAll<HTMLElement>('.tile')) {
+              tile.click();
+              await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+              const over = body.scrollHeight - body.clientHeight;
+              if (over > 1) tall.push(`${tile.querySelector('.tile-name')!.textContent}: ${over} px have to be scrolled into sight`);
+            }
+            return tall;
+          }),
+        );
+        expect(articles, 'every article of the shop').toEqual({});
+        await p.close();
         await look('trade', async () => {
           await p.page.locator('.controls button:has(svg)').nth(2).click();
           // Neighbours, so that the count of one lies next to the minus of the other.
@@ -147,6 +164,17 @@ test.describe('every window fits', () => {
       await look('hand', () => p.page.locator('.c-hand').click());
       await look('hand, which rival', () => choose(p, 2));
       await look('hand, which supplier', () => choose(p, 4, 1));
+      await p.server.prepare(p, { moment: 'main', from: 30, hand: ['gain-ingredient', 'gain-ingredient', 'steal-ingredient'] });
+      for (let i = 0; i < 2; i++) {
+        await choose(p, 0);
+        await p.page.locator('.hand-ask .btn-green').click();
+        await p.page.locator('.spot').waitFor();
+        await p.calm();
+      }
+      await look('hand, why not', async () => {
+        await choose(p, 0);
+        await expect(p.page.locator('.hand .why')).toBeVisible();
+      });
       await look('menu', () => p.page.locator('.c-menu').click());
       await look('rules', async () => {
         await p.page.locator('.c-menu').click();
@@ -213,7 +241,7 @@ test.describe('every window fits', () => {
     const { players } = await gather(enter, ['נותנת', 'מקבל'], { seats: 2, edition: 'מורחבת' });
     const [giver, taker] = players as [Player, Player];
     await giver.server.prepare(giver, { moment: 'main', from: 10, full: 12 });
-    for (const [give, get] of [[6, 6], [11, 1]] as const) {
+    for (const [give, get] of [[6, 6], [11, 1], [1, 1]] as const) {
       await giver.page.locator('.controls button:has(svg)').nth(2).click();
       const shelf = (side: number, nth: number) => giver.page.locator('.trade-side').nth(side).locator('.stepper > button:first-child').nth(nth);
       for (let i = 0; i < give; i++) await shelf(0, i).click();
@@ -226,7 +254,10 @@ test.describe('every window fits', () => {
       }
       await taker.page.locator('.offer .btn-red').click();
       for (const p of players) await expect(p.page.locator('.offer')).toHaveCount(0);
-      // The offer can be changed now; here it starts anew.
+      // The offer can be changed now, or else the form says why not. The next one starts anew.
+      const last = give === 1;
+      await expect(giver.page.locator('.trade .why')).toHaveCount(last ? 1 : 0);
+      if (last) expect(await onEvery(giver, PHONES, async () => [...(await audit(giver.page)), ...(await hidden(giver))]), 'after the last offer').toEqual({});
       await giver.close();
     }
   });
