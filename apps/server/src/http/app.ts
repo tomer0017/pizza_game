@@ -269,7 +269,7 @@ export function createApp(services: Services): express.Express {
   });
 
   api.use((_req, res) => void res.status(404).json({ error: 'bad-request' }));
-  if (config.CLIENT_DIR) app.use(serveClient(config.CLIENT_DIR));
+  if (config.CLIENT_DIR) app.use(serveClient(config.CLIENT_DIR, config.PUBLIC_URL));
 
   const failed: ErrorRequestHandler = (err: unknown, req, res, _next) => {
     if (res.headersSent) return void res.end();

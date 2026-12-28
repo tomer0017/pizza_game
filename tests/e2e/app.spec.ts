@@ -35,6 +35,19 @@ test('the manifest describes a game in landscape', async ({ request, server }) =
   }
 });
 
+test('a link in a message comes with a picture', async ({ request, server }) => {
+  const page = await request.get(`${server.url}/join/482719`);
+  const picture = /property="og:image" content="([^"]+)"/.exec(await page.text())?.[1];
+  // Messengers do not complete an address.
+  expect(picture).toBe(`${server.url}/share.jpg`);
+  const response = await request.get(picture!);
+  expect(response.headers()['content-type']).toBe('image/jpeg');
+  expect((await response.body()).length).toBeLessThan(300_000);
+  // The page is asked for again every time, and costs nothing as long as it is the same.
+  const again = await request.get(`${server.url}/`, { headers: { 'if-none-match': page.headers()['etag']! } });
+  expect(again.status()).toBe(304);
+});
+
 test('an unknown address leads home, and an unknown file is not found', async ({ enter, request, server }) => {
   const p = await enter('אבוד', { path: '/no/such/place' });
   await expect(p.button('שחק עכשיו')).toBeVisible();

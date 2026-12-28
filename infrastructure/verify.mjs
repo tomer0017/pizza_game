@@ -58,7 +58,10 @@ check('the service worker is always asked for again', worker.status === 200 && o
 const manifest = await get('/manifest.webmanifest');
 const { icons = [] } = manifest.status === 200 ? await manifest.json() : {};
 check('the manifest and its icons', icons.length > 0 && (await Promise.all(icons.map((i) => get(i.src)))).every((r) => r.status === 200 && of(r, 'content-type').startsWith('image/')));
-check('an invitation link opens the page', (await get('/join/123456')).status === 200);
+const invitation = await get('/join/123456');
+const picture = /property="og:image" content="([^"]+)"/.exec(await invitation.text())?.[1] ?? '';
+check('an invitation link opens the page', invitation.status === 200);
+check('an invitation link has a picture for messengers', picture.startsWith(`${origin}/`) && of(await get(picture), 'content-type') === 'image/jpeg', picture);
 check('a missing file is missing', (await get('/assets/gone.js')).status === 404);
 check('no hidden files', (await Promise.all(['/.env', '/release.env', '/server.mjs', '/assets/../../release.env', '/%2e%2e/release.env'].map(async (p) => { const r = await get(p); return r.status === 404 || !/APP_VERSION|DATABASE/.test(await r.text()); }))).every(Boolean));
 
