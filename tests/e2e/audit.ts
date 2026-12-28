@@ -67,13 +67,16 @@ export function audit(page: Page, limits: { text?: number; target?: number } = {
         return backgroundImage === 'none' && /^(transparent|rgba\(.*, 0\))$/.test(backgroundColor) && !e.matches('img, svg, svg *');
       };
       for (const { element, text, box } of words) {
-        const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-        if (x < 0 || y < 0 || x >= W || y >= H || getComputedStyle(element).pointerEvents === 'none') continue;
-        const stack = document.elementsFromPoint(x, y);
-        const own = stack.findIndex((e) => e === element || element.contains(e));
-        const over = stack.slice(0, Math.max(0, own)).find((e) => !e.contains(element) && !seeThrough(e));
-        // The title bar of a window lies over whatever is scrolled below it.
-        if (over && !(element.closest('.modal-body') && over.closest('.modal-head'))) wrong.push(`"${text}" is covered by ${name(over)} (${path(element)})`);
+        if (getComputedStyle(element).pointerEvents === 'none') continue;
+        for (const [across, down] of [[0.5, 0.5], [0.5, 0.3], [0.5, 0.7], [0.1, 0.5], [0.9, 0.5]] as const) {
+          const [x, y] = [box.left + box.width * across, box.top + box.height * down];
+          if (x < 0 || y < 0 || x >= W || y >= H) continue;
+          const stack = document.elementsFromPoint(x, y);
+          const own = stack.findIndex((e) => e === element || element.contains(e));
+          const over = stack.slice(0, Math.max(0, own)).find((e) => !e.contains(element) && !seeThrough(e));
+          // The title bar of a window lies over whatever is scrolled below it.
+          if (over && !(element.closest('.modal-body') && over.closest('.modal-head'))) wrong.push(`"${text}" is covered by ${name(over)} (${path(element)})`);
+        }
       }
 
       // Words over other words.

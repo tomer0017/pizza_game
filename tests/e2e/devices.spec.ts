@@ -32,10 +32,25 @@ async function onEvery(p: Player, sizes: Size[], look: () => Promise<string[]>):
   return found;
 }
 const ALL = Object.keys(SIZES) as Size[];
+/** Looks at the table while something is said below the dice, as after every move. */
+async function saying(p: Player, text: string): Promise<string[]> {
+  await p.page.evaluate((text) => {
+    const caption = document.querySelector('.caption')!;
+    const copy = caption.cloneNode() as HTMLElement;
+    copy.id = 'saying';
+    // So that it is found over other words.
+    copy.style.pointerEvents = 'auto';
+    copy.innerHTML = `<span style="animation: none">${text}</span>`;
+    caption.after(copy);
+  }, text);
+  const problems = await audit(p.page);
+  await p.page.evaluate(() => document.getElementById('saying')!.remove());
+  return problems;
+}
 /** Everything that moves only once, such as the sign of a closed pizzeria or the trophy, has come to rest. */
-const settled = (p: Player) =>
-  p.page.evaluate(async () => {
-    const once = document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity);
+const settled = (p: Player, place = 'body') =>
+  p.page.locator(place).last().evaluate(async (node) => {
+    const once = node.getAnimations({ subtree: true }).filter((a) => a.effect?.getTiming().iterations !== Infinity);
     await Promise.allSettled(once.map((a) => a.finished));
   });
 const hidden = (p: Player): Promise<string[]> =>
@@ -52,7 +67,9 @@ test.describe('the table fits', () => {
       await p.page.locator('.home-main .big').click();
       await p.calm();
       await p.server.prepare(p, { moment: 'main', from: seats * 6 });
+      await expect(p.page.locator('.total')).toBeVisible();
       expect(await onEvery(p, ALL, () => audit(p.page))).toEqual({});
+      expect(await onEvery(p, ALL, () => saying(p, locale === 'he' ? 'סופיה: הצעת עסקה לג׳ינה' : 'Sofia: a trade offer for Gina')), 'with a line about what is happening').toEqual({});
       await p.server.prepare(p, { moment: 'main', from: seats * 6, full: 12 });
       await settled(p);
       expect(await onEvery(p, ALL, () => audit(p.page)), 'the fullest table there can be').toEqual({});
@@ -73,6 +90,7 @@ test.describe('every window fits', () => {
       const look = async (name: string, open: () => Promise<void>, { close = true, scrolls = false } = {}) => {
         await open();
         await expect(p.dialog().last()).toBeVisible();
+        await settled(p, '.modal-back');
         const problems = await onEvery(p, PHONES, async () => [...(await audit(p.page)), ...(scrolls ? [] : await hidden(p))]);
         if (Object.keys(problems).length) found[name] = problems;
         if (close) await p.close();
@@ -156,6 +174,7 @@ test.describe('every window fits', () => {
       for (const [name, place] of [['settings', '.home-nav .btn >> nth=1'], ['friends', '.home-nav .btn >> nth=0'], ['profile', '.me-chip']] as const) {
         await p.page.locator(place).click();
         await expect(p.dialog()).toBeVisible();
+        await settled(p, '.modal-back');
         await look(name);
         await p.close();
         await expect(p.dialog()).toHaveCount(0);
@@ -187,6 +206,7 @@ test.describe('every window fits', () => {
       await giver.page.locator('.trade footer .btn-green').click();
       for (const p of players) {
         await expect(p.page.locator('.offer')).toBeVisible();
+        await settled(p, '.modal-back');
         expect(await onEvery(p, PHONES, async () => [...(await audit(p.page)), ...(await hidden(p))]), `${give} for ${get}, ${p.name}`).toEqual({});
       }
       await taker.page.locator('.offer .btn-red').click();

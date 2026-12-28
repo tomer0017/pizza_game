@@ -32,6 +32,13 @@ describe.each(Object.entries(SCREENS))('the table on: %s', (_name, screen) => {
       expect(box.y + box.h, name).toBeLessThanOrEqual(screen.height - screen.bottom + 0.5);
       for (const [other, second] of parts) if (name < other) expect(overlap(box, second), `${name} and ${other}`).toBe(false);
     }
+    // The line about what is happening: on the screen, and never over the customer or the total.
+    expect(t.caption.x).toBeGreaterThanOrEqual(screen.left);
+    expect(t.caption.x + t.caption.w).toBeLessThanOrEqual(screen.width - screen.right + 0.5);
+    expect(13.5 * t.caption.s).toBeGreaterThanOrEqual(10.5);
+    expect(t.caption.y + t.caption.h).toBeLessThan(t.me.y + t.me.h * 0.05);
+    expect(overlap(t.plaque, t.caption), 'the customer and the caption').toBe(false);
+    if (t.dice.stacked) expect(overlap(t.dice, t.caption), 'the total and the caption').toBe(false);
     // The buttons are 54 units high; 24 pixels is the least WCAG 2.2 AA asks for, and even small phones get much more.
     expect(54 * t.me.s).toBeGreaterThanOrEqual(34);
     // The smallest digits on a rival's shelf are 14 units high.

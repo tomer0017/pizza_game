@@ -9,13 +9,14 @@ import { Coach } from './Coach.tsx';
 import { pressPrimary } from './controls.ts';
 import { Finish } from './Finish.tsx';
 import { setLayer } from './fx.ts';
-import { layoutTable, rivalsOf } from './layout.ts';
+import { layoutTable, rivalsOf, type Scaled } from './layout.ts';
 import { Me } from './Me.tsx';
 import { Bank } from './panels/Bank.tsx';
 import { Hand } from './panels/Hand.tsx';
 import { Shop } from './panels/Shop.tsx';
 import { Choice, Menu, Orders, Rival, Seven } from './panels/Small.tsx';
 import { Trade } from './panels/Trade.tsx';
+import { inBox } from './parts.tsx';
 import { Seat } from './Seat.tsx';
 import { openPanel, useTable } from './store.ts';
 
@@ -53,7 +54,7 @@ export function Table() {
       ))}
       <Central box={layout.plaque} />
       <Dice box={layout.dice} />
-      <Caption box={layout.dice} />
+      <Caption box={layout.caption} />
       <RivalKitchen box={layout.stage} />
       <Me box={layout.me} />
       <Panels />
@@ -66,10 +67,10 @@ export function Table() {
 }
 
 /** What is happening right now, in a few words. Screen readers hear it too. */
-function Caption({ box }: { box: { x: number; y: number; w: number; h: number; s: number } }) {
+function Caption({ box }: { box: Scaled }) {
   const caption = useTable((s) => s.caption);
   return (
-    <div className="caption" style={{ left: box.x + box.w / 2, top: box.y + box.h, '--s': `${box.s}px` } as React.CSSProperties} role="status" aria-live="polite">
+    <div className="caption" style={inBox(box)} role="status" aria-live="polite">
       {caption && <span key={caption}>{caption}</span>}
     </div>
   );

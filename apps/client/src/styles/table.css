@@ -231,8 +231,10 @@
 [dir='rtl'] .cell .numbers.narrow {
   transform-origin: left;
 }
-/* Only 10, 11 and 12 are long, and a 1 needs less room than other figures. */
+/* Only 10, 11 and 12 are long, and a 1 needs less room than other figures. The row is laid out at its full width, beyond
+   the cell, and fits after it was narrowed. */
 .cell .numbers.narrow em {
+  flex: none;
   width: 0.86em;
   font-variant-numeric: normal;
 }
@@ -838,7 +840,8 @@
 .caption {
   position: absolute;
   z-index: 5;
-  translate: -50% -88%;
+  display: grid;
+  place-items: center;
   pointer-events: none;
 }
 .caption span {
@@ -881,6 +884,8 @@
 }
 .board > img {
   width: 100%;
+  /* Its transparent corners reach over the order beside it. */
+  pointer-events: none;
   filter: drop-shadow(0 calc(4 * var(--s)) calc(5 * var(--s)) rgb(0 0 0 / 0.4));
 }
 /* The picture of the board shows 4.1 crust radii, the pizza 2.4 of them. */
@@ -1048,8 +1053,8 @@
   gap: calc(5 * var(--s));
 }
 .board-tools .btn {
-  min-width: calc(34 * var(--s));
-  min-height: calc(34 * var(--s));
+  min-width: max(28px, calc(34 * var(--s)));
+  min-height: max(28px, calc(34 * var(--s)));
   padding: 0;
   font-size: calc(15 * var(--s));
   border-radius: calc(11 * var(--s));
@@ -1085,6 +1090,18 @@
 }
 .me .cell .numbers {
   --most: 13.5;
+}
+/* The places on the player's own shelf, and on a rival's when enlarged, are wide enough as they are. */
+:is(.me, .rival) .cell .numbers.narrow {
+  --w: var(--wide);
+  transform: none;
+}
+:is(.me, .rival) .cell .numbers.narrow em {
+  width: 0.96em;
+  font-variant-numeric: inherit;
+}
+:is(.me, .rival) .cell .numbers.narrow em.long {
+  width: 1.42em;
 }
 .me .cell .numbers:has(.nobody) {
   height: calc(16 * var(--s));

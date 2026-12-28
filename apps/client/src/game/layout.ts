@@ -28,6 +28,8 @@ export interface TableLayout {
   rivals: SeatBox[];
   plaque: Scaled;
   dice: Scaled & { stacked: boolean };
+  /** One line that says what is happening, in the middle of this box. */
+  caption: Scaled;
   /** Where a rival's pizza and a played card can be seen by everybody. */
   stage: Scaled;
   logo: Box | null;
@@ -44,6 +46,9 @@ export const DESIGN = {
   stacked: { w: 126, h: 98 },
   stage: { w: 240, h: 190 },
 } as const;
+/** The caption is this high, and its letters are never smaller than on this scale. */
+const LINE = 22;
+const LEGIBLE = 0.8;
 
 const scale = (box: Box, design: { w: number; h: number }): number => Math.min(box.w / design.w, box.h / design.h);
 const fit = (box: Box, design: { w: number; h: number }): Scaled => ({ ...box, s: scale(box, design) });
@@ -68,11 +73,11 @@ function seat(area: Box): SeatBox {
   return { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / 2, w, h, s: Math.min(w / design.w, h / design.h), form };
 }
 
-/** The dice lie next to their total, or above it where the place is narrow. */
-function diceIn(area: Box): Scaled & { stacked: boolean } {
-  const stacked = scale(area, DESIGN.stacked) > scale(area, DESIGN.dice);
-  const design = stacked ? DESIGN.stacked : DESIGN.dice;
-  return { ...area, s: scale(area, design), stacked };
+/** The dice lie next to their total, or above it where the place is narrow. The total then leaves the caption its line. */
+function diceIn(area: Box, line: number): Scaled & { stacked: boolean } {
+  const above = { ...area, h: area.h - line };
+  const stacked = scale(above, DESIGN.stacked) > scale(area, DESIGN.dice);
+  return stacked ? { ...fit(above, DESIGN.stacked), stacked } : { ...fit(area, DESIGN.dice), stacked };
 }
 
 export function layoutTable(v: Pick<Viewport, 'width' | 'height' | 'top' | 'right' | 'bottom' | 'left'>, rivals: number): TableLayout {
@@ -87,6 +92,12 @@ export function layoutTable(v: Pick<Viewport, 'width' | 'height' | 'top' | 'righ
   const zone: Box = { x: safe.x, y: safe.y, w: safe.w, h: safe.h - meH - g };
   const column = (x: number, w: number, y = 0, h = zone.h): Box => ({ x: zone.x + x, y: zone.y + y, w, h });
 
+  const words = Math.max(LEGIBLE, me.s);
+  // In the middle of the table the caption may cover the rim of the local player's tray; only the rest of it takes space.
+  // With a single rival it lies further to the side, where the rim carries a ribbon.
+  const rim = rivals === 1 ? 0 : g + me.h * 0.045;
+  const line = LINE * words - rim;
+
   const seats: SeatBox[] = [];
   let middle: Box;
   let logo: Box | null = null;
@@ -98,7 +109,8 @@ export function layoutTable(v: Pick<Viewport, 'width' | 'height' | 'top' | 'righ
       middle = column(side + g, zone.w - side - g);
       const plaque = fit(centred({ ...middle, w: middle.w * 0.56 }, 1.98), DESIGN.plaque);
       const rest: Box = { x: middle.x + middle.w * 0.58, y: middle.y, w: middle.w * 0.42, h: middle.h };
-      return finish({ plaque, dice: diceIn(rest), stage: rest });
+      // The dice lie close to the edge of the screen, and there is room below the customer.
+      return finish({ plaque, dice: rest, stage: rest, caption: middle });
     }
     const top = zone.h * 0.47;
     const w = Math.min(zone.w * 0.5, top * 2.6);
@@ -106,7 +118,8 @@ export function layoutTable(v: Pick<Viewport, 'width' | 'height' | 'top' | 'righ
     const lower = column(zone.w * 0.12, zone.w * 0.76, top + g, zone.h - top - g);
     const plaque = fit(centred({ ...lower, w: lower.w * 0.56 }, 1.98), DESIGN.plaque);
     const rest: Box = { x: lower.x + lower.w * 0.58, y: lower.y, w: lower.w * 0.42, h: lower.h };
-    return finish({ plaque, dice: diceIn(rest), stage: rest });
+    const beside = plaque.x + plaque.w + g;
+    return finish({ plaque, dice: rest, stage: rest, caption: { ...rest, x: beside, w: safe.x + safe.w - beside } });
   }
 
   const sideW = zone.w * { wide: 0.366, standard: 0.345, tall: 0.352 }[shape];
@@ -114,7 +127,7 @@ export function layoutTable(v: Pick<Viewport, 'width' | 'height' | 'top' | 'righ
   const midW = zone.w - 2 * midX;
   if (rivals === 3) {
     // One on each side and one across the table.
-    const top = zone.h * (shape === 'wide' ? 0.5 : 0.4);
+    const top = zone.h * (shape === 'wide' ? 0.48 : 0.4);
     const sideTop = shape === 'wide' ? 0 : zone.h * 0.16;
     const narrow = zone.w * { wide: 0.315, standard: 0.31, tall: 0.31 }[shape];
     seats.push(seat(column(0, narrow, sideTop, zone.h - sideTop)));
@@ -123,9 +136,10 @@ export function layoutTable(v: Pick<Viewport, 'width' | 'height' | 'top' | 'righ
     seats.push(seat(column(zone.w - narrow, narrow, sideTop, zone.h - sideTop)));
     middle = column(topX, zone.w - 2 * topX, top + g, zone.h - top - g);
     if (shape === 'wide') {
-      const plaque = fit({ ...middle, w: middle.w * 0.62 }, DESIGN.plaque);
+      // The caption lies below both.
+      const plaque = fit({ ...middle, w: middle.w * 0.62, h: middle.h - line }, DESIGN.plaque);
       const rest: Box = { x: middle.x + middle.w * 0.64, y: middle.y, w: middle.w * 0.36, h: middle.h };
-      return finish({ plaque, dice: diceIn(rest), stage: { x: middle.x + middle.w * 0.5, y: middle.y - zone.h * 0.04, w: middle.w * 0.5, h: middle.h } });
+      return finish({ plaque, dice: rest, caption: middle, stage: { x: middle.x + middle.w * 0.5, y: middle.y - zone.h * 0.04, w: middle.w * 0.5, h: middle.h } });
     }
   } else {
     const rows = rivals === 4 ? 2 : 1;
@@ -147,12 +161,20 @@ export function layoutTable(v: Pick<Viewport, 'width' | 'height' | 'top' | 'righ
   const under: Box = { x: middle.x, y: middle.y + plaqueH + g, w: middle.w, h: middle.h - plaqueH - g };
   // The customer stays visible while a rival bakes; only the lower edge of the plaque is covered.
   const overlap = plaqueH * 0.14;
-  return finish({ plaque, dice: diceIn(under), stage: { ...under, y: under.y - overlap, h: under.h + overlap } });
+  return finish({ plaque, dice: under, stage: { ...under, y: under.y - overlap, h: under.h + overlap } });
 
-  function finish({ stage, ...parts }: Pick<TableLayout, 'plaque' | 'dice'> & { stage: Box }): TableLayout {
+  function finish({ plaque, dice, stage, caption = dice }: { plaque: Scaled; dice: Box; stage: Box; caption?: Box }): TableLayout {
+    // As wide as the screen allows with the same middle.
+    const middle = caption.x + caption.w / 2;
+    const half = Math.min(middle - safe.x, safe.x + safe.w - middle);
     // Nobody else needs the upper rim of the local player's tray while a rival is busy.
     const room = { ...stage, h: stage.h + g + me.h * 0.05 };
-    return { shape, u: me.s, me, rivals: seats, logo, stage: fit(centred(room, 1.26), DESIGN.stage), ...parts };
+    return {
+      shape, u: me.s, me, rivals: seats, logo, plaque,
+      dice: diceIn(dice, line),
+      caption: { x: middle - half, y: caption.y + caption.h - line, w: 2 * half, h: line + rim, s: words },
+      stage: fit(centred(room, 1.26), DESIGN.stage),
+    };
   }
 }
 

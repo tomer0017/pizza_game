@@ -53,7 +53,7 @@ function Numbers({ list, lit }: { list: number[] | undefined; lit: number | null
   const width = list?.length ? widthOf(list, 0.96, 1.42) : 0;
   const narrow = width > WIDE;
   return (
-    <span className={`numbers ${narrow ? 'narrow' : ''}`} aria-hidden="true" style={width ? ({ '--w': narrow ? widthOf(list!, 0.86, 1.28) * NARROW : width, '--narrow': NARROW } as CSSProperties) : undefined}>
+    <span className={`numbers ${narrow ? 'narrow' : ''}`} aria-hidden="true" style={width ? ({ '--w': narrow ? widthOf(list!, 0.86, 1.28) * NARROW : width, '--wide': width, '--narrow': NARROW } as CSSProperties) : undefined}>
       {list ? list.map((n, i) => <em key={i} className={`${n > 9 ? 'long' : ''} ${n === lit ? 'on' : ''}`}>{n}</em>) : <em className="nobody" />}
     </span>
   );

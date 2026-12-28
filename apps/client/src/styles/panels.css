@@ -87,6 +87,13 @@
 .rival .numbers em {
   --s: calc(1.15 * var(--m));
 }
+/* Three long numbers fill the whole width. */
+.tile .numbers {
+  gap: calc(1 * var(--m));
+}
+.tile .numbers em {
+  padding-inline: calc(0.7 * var(--m));
+}
 .tile .dear {
   color: #a02a1f;
 }

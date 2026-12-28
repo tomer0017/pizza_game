@@ -354,6 +354,9 @@ main:focus-visible {
   width: 1.25em;
   height: 1.25em;
 }
+.btn .coin {
+  vertical-align: middle;
+}
 
 .face {
   object-fit: cover;
