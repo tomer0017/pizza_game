@@ -40,6 +40,33 @@ test.describe('a room', () => {
     await expect(host.page.locator('.me .shelf-cell')).toHaveCount(12);
   });
 
+  test('opens with a pasted invitation', async ({ enter }) => {
+    const [host, guest] = await Promise.all([enter('מארחת'), enter('מדביק')]);
+    const code = await host.createRoom({ seats: 3, bots: false });
+    // The address may have digits of its own.
+    const message = `בואו לשחק איתי! https://game.203-0-113-3.example/join/${code}`;
+    const shown = guest.page.getByRole('img', { name: 'קוד החדר' });
+    await guest.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await guest.page.evaluate((text) => navigator.clipboard.writeText(text), message);
+    await guest.button('הצטרף לחדר').click();
+    await guest.button('הדבקה').click();
+    await expect(shown).toHaveText(code);
+    // A name that is pasted as well leaves the code alone.
+    const name = guest.page.getByLabel('השם שלך');
+    await guest.page.evaluate(() => navigator.clipboard.writeText('מדביק'));
+    await name.press('ControlOrMeta+v');
+    await expect(name).toHaveValue('מדביק');
+    await expect(shown).toHaveText(code);
+    await guest.button('כניסה').click();
+    await expect(guest.page.locator('.lobby-code b')).toHaveText(code);
+    // Whoever has a name goes straight in.
+    await guest.button('חזרה').click();
+    await guest.button('הצטרף לחדר').click();
+    await guest.page.evaluate((text) => navigator.clipboard.writeText(text), message);
+    await guest.page.keyboard.press('ControlOrMeta+v');
+    await expect(guest.page.locator('.lobby-code b')).toHaveText(code);
+  });
+
   test('says clearly why somebody cannot come in', async ({ enter }) => {
     const [host, late] = await Promise.all([enter('מארחת'), enter('מאחר')]);
     await late.joinByCodeFails('000000', 'לא מצאנו חדר');

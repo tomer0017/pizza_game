@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useWords } from '../i18n/index.ts';
 import { preloadGame } from '../lib/art.ts';
+import { CODE_LENGTH, codeIn } from '../lib/code.ts';
 import { go, useNav } from '../lib/nav.ts';
 import { setPrefs, usePrefs } from '../lib/prefs.ts';
 import { createRoom, joinRoom, playNow, useRooms } from '../lib/rooms.ts';
@@ -73,8 +74,6 @@ export function CreateRoom() {
   );
 }
 
-const LENGTH = 6;
-
 /** The code is typed on our own keys, because the keyboard of a phone would cover the whole screen when it lies on its side. */
 export function JoinRoom() {
   const t = useWords();
@@ -87,24 +86,30 @@ export function JoinRoom() {
   const enter = (digits: string) => void then(() => joinRoom(digits));
 
   const type = (digits: string) => {
-    const next = digits.replace(/\D/g, '').slice(0, LENGTH);
+    const next = digits.slice(0, CODE_LENGTH);
     setCode(next);
     // Whoever has a name goes straight in with the last digit.
-    if (next.length === LENGTH && me && next !== code) enter(next);
+    if (next.length === CODE_LENGTH && me && next !== code) enter(next);
+  };
+  const pasted = (text: string) => {
+    const found = codeIn(text);
+    if (found) type(found);
   };
   // A link opens the room without another tap, unless this guest still needs a name.
   useEffect(() => {
-    if (ready && me && linked.length === LENGTH) enter(linked);
+    if (ready && me && linked.length === CODE_LENGTH) enter(linked);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, linked]);
   useEffect(() => {
+    // What goes into the name is no code.
+    const elsewhere = (e: Event) => (e.target as HTMLElement).tagName === 'INPUT';
     const keys = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).tagName === 'INPUT') return;
+      if (elsewhere(e)) return;
       if (/^\d$/.test(e.key)) type(code + e.key);
       else if (e.key === 'Backspace') setCode(code.slice(0, -1));
-      else if (e.key === 'Enter' && code.length === LENGTH) enter(code);
+      else if (e.key === 'Enter' && code.length === CODE_LENGTH) enter(code);
     };
-    const paste = (e: ClipboardEvent) => type(e.clipboardData?.getData('text') ?? '');
+    const paste = (e: ClipboardEvent) => void (elsewhere(e) || pasted(e.clipboardData?.getData('text') ?? ''));
     window.addEventListener('keydown', keys);
     window.addEventListener('paste', paste);
     return () => {
@@ -118,7 +123,7 @@ export function JoinRoom() {
       <div className="join-side">
         <h2>{t.join.code}</h2>
         <div className="code" dir="ltr" role="img" aria-label={`${t.join.code}: ${code || t.join.placeholder}`}>
-          {Array.from({ length: LENGTH }, (_, i) => (
+          {Array.from({ length: CODE_LENGTH }, (_, i) => (
             <span key={i} className={i === code.length ? 'next' : ''}>
               {code[i] ?? ''}
             </span>
@@ -127,11 +132,11 @@ export function JoinRoom() {
         {field}
         <div className="join-actions">
           {canPaste && (
-            <Button icon="paste" onClick={() => void navigator.clipboard.readText().then(type, () => {})}>
+            <Button icon="paste" onClick={() => void navigator.clipboard.readText().then(pasted, () => {})}>
               {t.join.paste}
             </Button>
           )}
-          <Button tone="green" className="big" icon="door" disabled={code.length < LENGTH || busy} glow={code.length === LENGTH && !busy} onClick={() => enter(code)}>
+          <Button tone="green" className="big" icon="door" disabled={code.length < CODE_LENGTH || busy} glow={code.length === CODE_LENGTH && !busy} onClick={() => enter(code)}>
             {t.join.join}
           </Button>
         </div>
