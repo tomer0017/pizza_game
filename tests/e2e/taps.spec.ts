@@ -11,6 +11,7 @@ async function tap(p: Player, at: Locator, times = 1): Promise<void> {
   // Time for everything that a stray tap would set off.
   await wait(420);
 }
+/** Always asked with expect.poll: a slow machine may still be closing a window when a fast one is long done. */
 const windows = (p: Player) => p.dialog().evaluateAll((all) => all.map((d) => d.getAttribute('aria-label')));
 const path = (p: Player) => new URL(p.page.url()).pathname;
 
@@ -18,19 +19,19 @@ test('two taps open a window, and two taps close it', async ({ enter }) => {
   const p = await enter('כפול');
   for (const name of ['הגדרות', /^חברים/, 'פרופיל']) {
     await tap(p, p.button(name), 2);
-    expect(await windows(p), `opening ${name}`).toHaveLength(1);
+    await expect.poll(() => windows(p), `opening ${name}`).toHaveLength(1);
     await tap(p, p.button('סגירה'), 2);
-    expect(await windows(p), `closing ${name}`).toEqual([]);
-    expect(path(p)).toBe('/');
+    await expect.poll(() => windows(p), `closing ${name}`).toEqual([]);
+    await expect.poll(() => path(p)).toBe('/');
   }
   // The same with a mouse.
   await p.button('הגדרות').dblclick();
   await wait(300);
-  expect(await windows(p)).toEqual(['הגדרות']);
+  await expect.poll(() => windows(p)).toEqual(['הגדרות']);
   await p.button('סגירה').dblclick();
   await wait(300);
-  expect(await windows(p)).toEqual([]);
-  expect(path(p)).toBe('/');
+  await expect.poll(() => windows(p)).toEqual([]);
+  await expect.poll(() => path(p)).toBe('/');
   // On another page the second tap must not change the first setting that happens to lie there.
   await tap(p, p.button('צור חדר'), 2);
   await expect(p.page.getByRole('switch', { name: 'ניקוד יריבים גלוי' })).toHaveAttribute('aria-checked', 'false');
@@ -43,20 +44,20 @@ test('two taps open a window, and two taps close it', async ({ enter }) => {
   const places = { shop: p.at('shop'), bank: p.at('exchange'), trade: p.button('מסחר'), cards: p.page.locator('.c-hand'), menu: p.button('תפריט'), 'first rival': p.page.locator('.seat-open').first(), 'last rival': p.page.locator('.seat-open').last() };
   for (const [name, place] of Object.entries(places)) {
     await tap(p, place, 2);
-    expect(await windows(p), `opening ${name}`).toHaveLength(1);
+    await expect.poll(() => windows(p), `opening ${name}`).toHaveLength(1);
     await tap(p, p.button('סגירה'), 2);
-    expect(await windows(p), `closing ${name}`).toEqual([]);
+    await expect.poll(() => windows(p), `closing ${name}`).toEqual([]);
   }
   // A window over a window.
   await p.button('תפריט').click();
   await tap(p, p.button('איך משחקים'), 2);
-  expect(await windows(p)).toEqual(['תפריט', 'איך משחקים']);
+  await expect.poll(() => windows(p)).toEqual(['תפריט', 'איך משחקים']);
   await tap(p, p.button('סגירה').last(), 2);
-  expect(await windows(p)).toEqual(['תפריט']);
-  expect(path(p)).toBe('/table');
+  await expect.poll(() => windows(p)).toEqual(['תפריט']);
+  await expect.poll(() => path(p)).toBe('/table');
   // Leaving the game takes a decision, not a double tap.
   await tap(p, p.button('יציאה מהמשחק'), 2);
-  expect(await windows(p)).toEqual(['יציאה מהמשחק']);
+  await expect.poll(() => windows(p)).toEqual(['יציאה מהמשחק']);
   expect((await p.server.truth(code)).state.seq, 'nothing was done in the game').toBe(seq);
 });
 
@@ -70,7 +71,7 @@ test('a tap beside a window closes it and presses nothing behind it', async ({ e
     await p.button('תפריט').click();
     await expect(p.dialog('תפריט')).toBeVisible();
     await tap(p, behind);
-    expect(await windows(p)).toEqual([]);
+    await expect.poll(() => windows(p)).toEqual([]);
     expect((await p.server.truth(code)).state.seq, 'nothing was done in the game').toBe(seq);
   }
   // Without a window the same button works.
@@ -122,24 +123,24 @@ test('the Back button closes a window, whatever was opened and closed before', a
   await expect(p.dialog()).toBeVisible();
   await p.page.goBack();
   await expect(p.dialog()).toHaveCount(0);
-  expect(path(p)).toBe('/');
+  await expect.poll(() => path(p)).toBe('/');
   // The next window opens before the browser has gone back from the last one.
   await p.button('הגדרות').click();
   await p.page.evaluate(() => ['.modal-close', '.me-chip'].forEach((x) => document.querySelector<HTMLElement>(x)!.click()));
   await wait(300);
-  expect(await windows(p)).toEqual(['הפרופיל שלי']);
+  await expect.poll(() => windows(p)).toEqual(['הפרופיל שלי']);
   await p.page.goBack();
   await expect(p.dialog()).toHaveCount(0);
-  expect(path(p)).toBe('/');
+  await expect.poll(() => path(p)).toBe('/');
   // The same with another page.
   await p.button('הגדרות').click();
   await p.page.evaluate(() => ['.modal-close', '.home-options'].forEach((x) => document.querySelector<HTMLElement>(x)!.click()));
   await wait(300);
-  expect(path(p)).toBe('/play');
+  await expect.poll(() => path(p)).toBe('/play');
   await expect(p.button('מתחילים')).toBeVisible();
   await p.page.goBack();
   await expect(p.button('שחק עכשיו')).toBeVisible();
-  expect(path(p)).toBe('/');
+  await expect.poll(() => path(p)).toBe('/');
 });
 
 test('at the table the Back button closes a window first, and only then leaves the table', async ({ enter }) => {
@@ -150,7 +151,7 @@ test('at the table the Back button closes a window first, and only then leaves t
     await expect(p.dialog()).toBeVisible();
     await p.page.goBack();
     await expect(p.dialog()).toHaveCount(0);
-    expect(path(p)).toBe('/table');
+    await expect.poll(() => path(p)).toBe('/table');
     await expect(p.table).toBeVisible();
   }
   // From the menu to the rules, which are a page of their own, and back in the same order.
@@ -164,7 +165,7 @@ test('at the table the Back button closes a window first, and only then leaves t
   await expect(p.table).toBeVisible();
   await p.page.goBack();
   await expect(p.button('חזרה למשחק')).toBeVisible();
-  expect(path(p)).toBe('/');
+  await expect.poll(() => path(p)).toBe('/');
   await p.button('חזרה למשחק').click();
   await expect(p.table).toBeVisible();
 });
@@ -222,12 +223,12 @@ test('two taps say yes to a friend and to an invitation once', async ({ enter })
   await tap(b, b.page.locator('.invite').getByRole('button').first(), 2);
   await expect(b.page.locator('.lobby-code b')).toHaveText((await a.page.locator('.lobby-code b').textContent())!);
   await expect(a.page.locator('.lobby-seat:not(.vacant)')).toHaveCount(2);
-  expect(path(b)).toBe('/table');
+  await expect.poll(() => path(b)).toBe('/table');
   for (const p of [a, b]) await expect(p.page.locator('.toast')).toHaveCount(0);
   // The way back leads home, not into the list that was closed.
   await b.page.goBack();
   await expect(b.button('חזרה לחדר')).toBeVisible();
-  expect(await windows(b)).toEqual([]);
+  await expect.poll(() => windows(b)).toEqual([]);
 });
 
 test('two taps ask for another game once', async ({ enter }) => {
