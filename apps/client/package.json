@@ -1,6 +1,6 @@
 {
   "name": "@dough/client",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,9 +9,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@dough/game-config": "^0.1.0",
-    "@dough/game-engine": "^0.1.0",
-    "@dough/shared": "^0.1.0",
+    "@dough/game-config": "*",
+    "@dough/game-engine": "*",
+    "@dough/shared": "*",
     "@fontsource-variable/rubik": "^6.0.0",
     "motion": "^15.0.3",
     "react": "^19.3.1",

@@ -1,6 +1,6 @@
 {
   "name": "dough-district",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Dough District: a real-time pizzeria strategy game for 2-5 players",
