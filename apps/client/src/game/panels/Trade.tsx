@@ -50,8 +50,8 @@ function Shelf({ title, player, chosen, other, onChange }: { title: string; play
           const most = player.stock[id] ?? 0;
           return (
             <span key={id} className={`pick-item stepper ${n ? 'on' : ''}`}>
-              <button type="button" aria-label={`${t.ingredients[id]} +1 (${n} / ${most})`} disabled={n >= most || (other[id] ?? 0) > 0} onClick={() => set(id, n + 1)}>
-                <img src={art.ingredient(id)} alt="" draggable={false} />
+              <button type="button" disabled={n >= most || (other[id] ?? 0) > 0} onClick={() => set(id, n + 1)}>
+                <img src={art.ingredient(id)} alt={t.ingredients[id]} draggable={false} />
                 <Times n={most} />
                 {n > 0 && <b className="badge">{n}</b>}
               </button>

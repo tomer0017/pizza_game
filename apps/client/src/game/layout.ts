@@ -16,7 +16,7 @@ export interface Scaled extends Box {
 }
 export type Shape = 'wide' | 'standard' | 'tall';
 export interface SeatBox extends Scaled {
-  /** `flat` puts the order beside the shelf, `roomy` above it. */
+  /** `flat` puts the order beside the name, `roomy` gives it a row of its own. */
   form: 'flat' | 'roomy';
 }
 export interface TableLayout {
@@ -36,7 +36,7 @@ export interface TableLayout {
 /** The design size of each part. A box may be larger in one direction; the content then has more air. */
 export const DESIGN = {
   me: { w: 930, h: 186 },
-  flat: { w: 330, h: 112 },
+  flat: { w: 272, h: 112 },
   roomy: { w: 236, h: 176 },
   plaque: { w: 250, h: 126 },
   dice: { w: 190, h: 84 },
@@ -59,11 +59,12 @@ function seat(area: Box): SeatBox {
   const flat = scale(area, DESIGN.flat);
   const roomy = scale(area, DESIGN.roomy);
   // Roomy shows a larger face and pizza, so it wins when both are about as large.
-  const form = roomy * 0.86 >= flat ? 'roomy' : 'flat';
+  const form = roomy >= flat * 0.95 ? 'roomy' : 'flat';
   const design = DESIGN[form];
-  const s = Math.max(flat, roomy) === flat && form === 'flat' ? flat : form === 'roomy' ? roomy : flat;
-  const w = Math.min(area.w, design.w * s * 1.12);
-  const h = Math.min(area.h, design.h * s * 1.12);
+  const s = form === 'roomy' ? roomy : flat;
+  // More width makes room for the numbers of the suppliers, more height for the pictures.
+  const w = Math.min(area.w, design.w * s * (form === 'flat' ? 1.3 : 1.12));
+  const h = Math.min(area.h, design.h * s * (form === 'flat' ? 1.34 : 1.12));
   return { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / 2, w, h, s: Math.min(w / design.w, h / design.h), form };
 }
 

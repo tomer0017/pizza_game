@@ -4,6 +4,8 @@
   inset: 0;
   overflow: hidden;
   background: #17351f;
+  /* No double-tap zoom while playing; two fingers still enlarge the page for those who need it. */
+  touch-action: manipulation;
 }
 .table.loading {
   display: grid;
@@ -105,9 +107,8 @@
   object-fit: contain;
 }
 .pill small {
-  font-size: 0.72em;
+  font-size: max(9px, 0.86em);
   opacity: 0.85;
-  margin-inline-start: calc(-2 * var(--s));
 }
 .purse {
   display: flex;
@@ -147,6 +148,7 @@
   border-radius: calc(5 * var(--s));
   background: rgb(255 255 255 / 0.6);
   box-shadow: inset 0 0 0 calc(0.75 * var(--s)) #e4c894;
+  container-type: size;
 }
 .cell > img {
   grid-area: 1 / 1 / 3 / 2;
@@ -161,7 +163,8 @@
   align-self: center;
   font-size: calc(17 * var(--s));
   font-weight: 850;
-  line-height: 1;
+  /* Digits have nothing below the line. */
+  line-height: 0.8;
   font-variant-numeric: tabular-nums;
 }
 /* Nothing on the shelf is still shown, only paler: stock and suppliers are two different things. */
@@ -176,16 +179,22 @@
   justify-content: center;
   gap: calc(1.5 * var(--s));
 }
+/* The numbers of a supplier are as large as fits: --w is their width in em, 100cqi and 100cqb the size of the cell. */
 .cell .numbers {
+  --most: 12;
   grid-area: 2 / 1 / 3 / 3;
   z-index: 1;
   justify-content: flex-end;
-  height: calc(12.5 * var(--s));
-  padding-inline-end: calc(1.5 * var(--s));
+  align-items: flex-end;
+  gap: 0.07em;
+  margin: 0 calc(-0.75 * var(--s)) calc(-0.5 * var(--s));
+  font-size: min(calc(var(--most) * var(--s)), calc((100cqi + 1.4 * var(--s)) / var(--w, 1)), 46cqb);
 }
 .cell .numbers:has(.nobody) {
   justify-self: end;
+  align-self: end;
   width: 42.5%;
+  height: calc(12.5 * var(--s));
   justify-content: center;
 }
 .numbers em {
@@ -203,8 +212,20 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.numbers em.nobody {
-  min-width: calc(10 * var(--s));
+.cell .numbers em {
+  width: 0.96em;
+  min-width: 0;
+  height: 1.16em;
+  padding: 0;
+  border-radius: 0.27em;
+  font-size: inherit;
+}
+.cell .numbers em.long {
+  width: 1.42em;
+  letter-spacing: -0.02em;
+}
+.cell .numbers em.nobody {
+  width: calc(10 * var(--s));
   height: calc(2.5 * var(--s));
   align-self: center;
   background: #d9c19a;
@@ -302,50 +323,67 @@
   font-size: calc(15 * var(--s));
 }
 
+/* The player and the order share one plate on the edge of the tray; the shelf has the whole width below it. */
 .seat.flat {
-  grid-template-columns: calc(78 * var(--s)) 1fr;
-  grid-template-rows: calc(10 * var(--s)) 1fr;
-  gap: calc(3 * var(--s));
-}
-.seat.flat > .seat-bar,
-.seat.flat > .shelf,
-.seat.flat > .seat-order {
-  position: relative;
-}
-.seat.flat .seat-bar {
-  grid-column: 1 / -1;
-  margin: calc(-15 * var(--s)) calc(-14 * var(--s)) 0;
-  padding-inline: calc(58 * var(--s)) calc(5 * var(--s));
+  grid-template-columns: minmax(0, 1fr) calc(74 * var(--s));
+  grid-template-rows: calc(11 * var(--s)) minmax(0, 1fr);
+  gap: calc(2 * var(--s)) calc(3 * var(--s));
 }
 .seat.flat .avatar {
   position: absolute;
   z-index: 2;
-  top: calc(-17 * var(--s));
-  inset-inline-start: calc(-17 * var(--s));
-  width: calc(56 * var(--s));
-  height: calc(56 * var(--s));
+  top: calc(-28 * var(--s));
+  inset-inline-start: calc(-25 * var(--s));
+  width: calc(41 * var(--s));
+  height: calc(41 * var(--s));
+}
+.seat.flat .seat-bar {
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0 calc(4 * var(--s));
+  margin-block-start: calc(-23 * var(--s));
+  margin-inline-start: calc(-14 * var(--s));
+  padding-inline: calc(34 * var(--s)) calc(4 * var(--s));
+  border-radius: calc(9 * var(--s));
+}
+.seat.flat .seat-name {
+  flex: 1 1 40%;
+  font-size: calc(13.5 * var(--s));
+  line-height: 1.2;
+}
+.seat.flat .purse {
+  flex: 1 0 100%;
+  justify-content: flex-start;
+  gap: calc(7 * var(--s));
+}
+.seat.flat .pill {
+  height: calc(16 * var(--s));
+  padding: 0;
+  background: none;
+  font-size: calc(14 * var(--s));
+}
+.seat.flat .clock {
+  height: calc(15 * var(--s));
+  font-size: calc(12.5 * var(--s));
 }
 .seat.flat .seat-order {
-  margin-bottom: calc(-15 * var(--s));
-  margin-inline-start: calc(-14 * var(--s));
-  grid-template-columns: 1fr;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  margin-block-start: calc(-23 * var(--s));
+  margin-inline-end: calc(-14 * var(--s));
 }
 .seat.flat .seat-order .face {
-  position: absolute;
-  inset-inline-end: calc(-2 * var(--s));
-  bottom: 0;
-  width: calc(40 * var(--s));
-  height: calc(40 * var(--s));
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1;
 }
 .seat.flat .seat-order .pizza {
-  position: absolute;
-  bottom: calc(1 * var(--s));
-  inset-inline-start: calc(1 * var(--s));
-  width: calc(56 * var(--s));
+  width: calc(46 * var(--s));
 }
 .seat.flat .shelf {
-  margin-bottom: calc(-15 * var(--s));
-  margin-inline-end: calc(-14 * var(--s));
+  grid-column: 1 / -1;
+  margin: 0 calc(-14 * var(--s)) calc(-15 * var(--s));
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
 }
@@ -528,7 +566,7 @@
   border-radius: calc(5 * var(--s));
   background: linear-gradient(#c4382c, #9b251c);
   color: #fff6df;
-  font-size: calc(14 * var(--s));
+  font-size: max(9.5px, calc(14 * var(--s)));
   font-weight: 800;
   line-height: 1.15;
   white-space: nowrap;
@@ -893,9 +931,6 @@
   position: relative;
   color: var(--ink);
 }
-.my-order .ribbon {
-  font-size: calc(13 * var(--s));
-}
 .my-order .order {
   position: absolute;
   inset: calc(10 * var(--s)) calc(5 * var(--s)) calc(4 * var(--s));
@@ -1008,15 +1043,13 @@
   font-size: calc(22 * var(--s));
 }
 .me .cell .numbers {
+  --most: 13.5;
+}
+.me .cell .numbers:has(.nobody) {
   height: calc(16 * var(--s));
 }
-.me .numbers em {
-  min-width: calc(16.5 * var(--s));
-  height: calc(15.5 * var(--s));
-  font-size: calc(12.5 * var(--s));
-}
-.me .numbers em.nobody {
-  min-width: calc(14 * var(--s));
+.me .cell .numbers em.nobody {
+  width: calc(14 * var(--s));
   height: calc(3 * var(--s));
 }
 .me .cell > .mark {
@@ -1136,7 +1169,7 @@
 }
 .action-card p {
   padding: calc(3 * var(--k, var(--u))) calc(4 * var(--k, var(--u))) calc(5 * var(--k, var(--u)));
-  font-size: calc(12 * var(--k, var(--u)));
+  font-size: calc(12.9 * var(--k, var(--u)));
   font-weight: 600;
   line-height: 1.2;
 }

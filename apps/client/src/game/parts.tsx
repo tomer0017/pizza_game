@@ -41,6 +41,17 @@ export function needOf(view: GameView, rules: Ruleset, player: PlayerPublic, id:
   return (player.stock[id] ?? 0) > 0 ? 'have' : 'miss';
 }
 
+/** Width of the number cards of a supplier in em; the type shrinks when three wide ones do not fit into the cell. */
+const widthOf = (numbers: number[]): number => numbers.reduce((sum, n) => sum + (n > 9 ? 1.42 : 0.96), 0) + (numbers.length - 1) * 0.07;
+
+function Numbers({ list, lit }: { list: number[] | undefined; lit: number | null }) {
+  return (
+    <span className="numbers" aria-hidden="true" style={list?.length ? ({ '--w': widthOf(list) } as CSSProperties) : undefined}>
+      {list ? list.map((n, i) => <em key={i} className={`${n > 9 ? 'long' : ''} ${n === lit ? 'on' : ''}`}>{n}</em>) : <em className="nobody" />}
+    </span>
+  );
+}
+
 /** One place on a shelf: the stock of an ingredient and, apart from it, the numbers of its supplier. */
 export function Cell({ player, id, need, children, ...rest }: { player: PlayerPublic; id: IngredientId; need: Need; children?: ReactNode; className?: string }) {
   const t = useWords();
@@ -57,7 +68,7 @@ export function Cell({ player, id, need, children, ...rest }: { player: PlayerPu
           <Icon name={need === 'miss' ? 'close' : 'check'} />
         </i>
       )}
-      <span className="numbers" aria-hidden="true">{numbers ? numbers.map((n, i) => <em key={i} className={n === lit ? 'on' : ''}>{n}</em>) : <em className="nobody" />}</span>
+      <Numbers list={numbers} lit={lit} />
       <span className="sr-only">
         {t.ingredients[id]}: {stock}. {numbers ? `${t.game.supplierNumbers}: ${numbers.join(', ')}` : t.game.noSupplier}
       </span>

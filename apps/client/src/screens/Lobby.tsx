@@ -48,7 +48,7 @@ export function Lobby({ room }: { room: RoomView }) {
   return (
     <Frame title={t.lobby.title} onBack={() => void leaveRoom()} className="lobby">
       <div className="lobby-top">
-        <button type="button" className="lobby-code" aria-label={`${t.lobby.code}: ${room.code.split('').join(' ')}`} onClick={() => void copy(room.code, t.common.copied)}>
+        <button type="button" className="lobby-code" onClick={() => void copy(room.code, t.common.copied)}>
           <small>{t.lobby.code}</small>
           <b dir="ltr">{room.code}</b>
         </button>

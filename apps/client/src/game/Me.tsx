@@ -37,8 +37,10 @@ export function Me({ box }: { box: Scaled }) {
           </span>
           <span className="pill" data-at={`${me.id}/score`}>
             <img src={art.prop('star')} alt={t.game.served} draggable={false} />
-            <Count of={`${me.id}/score`} value={me.score ?? 0} />
-            <small>/{rules.turn.customersToWin}</small>
+            <span dir="ltr">
+              <Count of={`${me.id}/score`} value={me.score ?? 0} />
+              <small>/{rules.turn.customersToWin}</small>
+            </span>
           </span>
         </div>
       </div>
