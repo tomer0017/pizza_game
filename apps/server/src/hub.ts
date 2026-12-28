@@ -10,6 +10,9 @@ export interface SocketData {
 export type GameServer = Server<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
 export type GameSocket = Socket<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
 
+/** More windows than anybody needs. Whoever opens yet another one loses the oldest. */
+const MOST_WINDOWS = 10;
+
 /** Knows who is connected. One person may have several windows open; all of them stay in step. */
 export class Hub {
   private readonly sockets = new Map<string, Set<GameSocket>>();
@@ -19,6 +22,7 @@ export class Hub {
     const { id } = socket.data.user;
     const mine = this.sockets.get(id) ?? new Set();
     this.sockets.set(id, mine.add(socket));
+    if (mine.size > MOST_WINDOWS) [...mine][0]!.disconnect(true);
     return mine.size === 1;
   }
 

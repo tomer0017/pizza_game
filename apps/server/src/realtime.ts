@@ -7,6 +7,7 @@ import { readSession } from './auth/sessions.ts';
 import type { Services } from './services.ts';
 import type { GameServer, GameSocket } from './hub.ts';
 import { areFriends, friendIds, isBlocked } from './db/friends.ts';
+import { network } from './limits.ts';
 import { Refusal } from './refusal.ts';
 
 /** How often each request may be made: [times, seconds]. */
@@ -46,7 +47,7 @@ export function attachRealtime(http: HttpServer, services: Services): GameServer
   });
 
   io.use((socket, next) => {
-    const ip = clientIp(socket, config.TRUSTED_PROXIES);
+    const ip = network(clientIp(socket, config.TRUSTED_PROXIES));
     if (!limits.allow(`connect/${ip}`, 120, 60)) return next(new Error('too-many-requests'));
     const token = parseCookies(socket.handshake.headers.cookie)[sessionCookieName(config.secure)];
     readSession(db, token).then(

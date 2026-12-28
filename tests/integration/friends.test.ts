@@ -67,12 +67,31 @@ describe('friends', () => {
     [a, b].forEach((p) => p.close());
   });
 
-  it('found by address: the answer never tells whether it exists', async () => {
+  it('found by address: nothing tells whether it has an account', async () => {
     const [a, b] = (await Promise.all([Player.guest(server, 'א'), Player.guest(server, 'ב')])) as [Player, Player];
     await server.services.db.query(`update users set email = 'b@example.com', guest = false where id = $1`, [b.me.id]);
+    const before = await a.friends();
     expect(await a.http('POST', '/api/friends', { query: 'nobody@example.com' })).toEqual({ result: 'maybe' });
     expect(await a.http('POST', '/api/friends', { query: 'B@example.com' })).toEqual({ result: 'maybe' });
+    await b.until(() => b.notices.some((n) => n.name === 'friends:changed'));
     expect((await b.friends()).incoming).toMatchObject([{ id: a.me.id }]);
+    // Neither the own list nor a message gives the person behind the address away.
+    expect(await a.friends()).toEqual(before);
+    expect(a.notices).toEqual([]);
+    await b.http('POST', `/api/friends/${a.me.id}/accept`);
+    await a.until(() => a.notices.some((n) => n.name === 'friends:changed'));
+    expect((await a.friends()).friends).toMatchObject([{ id: b.me.id }]);
+    [a, b].forEach((p) => p.close());
+  });
+
+  it('found by address and later by username: then the request is in the list', async () => {
+    const [a, b] = (await Promise.all([Player.guest(server, 'א'), Player.guest(server, 'ב')])) as [Player, Player];
+    await server.services.db.query(`update users set email = 'c@example.com', guest = false where id = $1`, [b.me.id]);
+    await a.http('POST', '/api/friends', { query: 'c@example.com' });
+    expect((await a.friends()).outgoing).toEqual([]);
+    expect(await a.http('POST', '/api/friends', { query: b.me.username })).toEqual({ result: 'requested' });
+    expect((await a.friends()).outgoing).toMatchObject([{ id: b.me.id }]);
+    expect((await b.friends()).incoming).toHaveLength(1);
     [a, b].forEach((p) => p.close());
   });
 });

@@ -236,7 +236,8 @@ describe('losing the connection', () => {
     await b.until(() => b.room!.seats.find((s) => s.id === a.me.id)!.connected === false, 'the news that a player is gone');
     a.updates.length = 0;
     await a.connect();
-    await a.until(() => a.last?.sync && a.updates.length > 0, 'the state after coming back');
+    // The first message; on a slow machine others may have come after it by now.
+    await a.until(() => a.updates.length > 0, 'the state after coming back');
     expect(a.updates[0]!.sync).toBe(true);
     expect(a.updates[0]!.rules!.customers.length).toBe(55);
     await b.until(() => b.room!.seats.find((s) => s.id === a.me.id)!.connected, 'the news that a player is back');

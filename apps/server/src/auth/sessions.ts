@@ -49,7 +49,14 @@ export async function readSession(db: Queryable, token: string | undefined, rene
   let fresh: string | null = null;
   if (due) {
     fresh = newToken();
-    await db.query(`update sessions set previous_hash = $2, token_hash = $3, rotated_at = now(), expires_at = now() + make_interval(days => $4) where id = $1`, [sessionId, hash(token), hash(fresh), SESSION_DAYS]);
+    // Two windows may open at the same moment. Only one of them gets a new token; a second one would make the first
+    // worthless, and a guest who is signed out has lost the profile.
+    const { rowCount } = await db.query(
+      `update sessions set previous_hash = $2, token_hash = $3, rotated_at = now(), expires_at = now() + make_interval(days => $4)
+        where id = $1 and rotated_at < now() - interval '60 seconds'`,
+      [sessionId, hash(token), hash(fresh), SESSION_DAYS],
+    );
+    if (!rowCount) fresh = null;
   } else if (seen_age > 3600) {
     await db.query('update sessions set expires_at = now() + make_interval(days => $2) where id = $1', [sessionId, SESSION_DAYS]);
   }

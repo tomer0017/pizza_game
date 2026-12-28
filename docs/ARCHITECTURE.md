@@ -74,7 +74,8 @@ players and to start the clock of a turn only when the table has come to rest.
 - Without a turn timer, the others wait 45 seconds for somebody who lost the connection; then their turns pass by
   themselves until they return. Somebody who leaves for good hands the chair to a computer player.
 - When nobody is left at the table the clock stands still. A game that nobody returns to is closed after a day, one
-  against the computer after a week, and an empty waiting room after ten minutes.
+  against the computer after a week, and an empty waiting room after ten minutes. Should more than 5,000 of them pile
+  up, the oldest go first.
 
 ## Surviving a restart
 
@@ -86,13 +87,14 @@ crash can lose at most the last moment before it.
 ## Accounts
 
 - **Guests** exist from the first game on, without registration. Their session is a random token in a cookie that
-  scripts cannot read. The database stores only its hash. It lasts 90 days from the last visit and changes weekly.
+  scripts cannot read. The database stores only its hash. It lasts 90 days from the last visit and changes weekly;
+  when several windows open at that moment, only one of them gets the new token.
 - **Google** uses the authorisation code flow with PKCE, state and nonce. **Email** sends a link that works once.
   Both are hidden while their settings are missing.
 - Signing in turns the guest into an account and keeps name, friends and results. If the account already exists, the
   browser moves over to it. The same verified address always leads to the same account.
-- **Friends** are found by exact username or exact address. The answer to an address is always the same, so nobody can
-  find out who has an account.
+- **Friends** are found by exact username or exact address. The answer to an address is always the same, and the request
+  does not show up in the sender's list before it is accepted, so nobody can find out who has an account.
 
 ## Security
 
@@ -104,8 +106,9 @@ crash can lose at most the last moment before it.
 | Requests from other sites | Exact origin for every change and every socket, `SameSite` cookies, no CORS | `security.test.ts` |
 | Script injection | React escapes text; names allow letters, digits and a few signs; strict content security policy without inline scripts | `security.test.ts` |
 | SQL injection | Parameters everywhere | `security.test.ts` |
-| Guessing room codes, mass registration, address search | Rate limits per player and per address | `security.test.ts` |
-| Flooding | Message size limit; a socket that floods is closed | `security.test.ts` |
+| Guessing room codes, mass registration, address search | Rate limits per player and per address; with IPv6 per network | `security.test.ts` |
+| Finding out who has an account | The same answer for every address, and no trace of the request | `friends.test.ts` |
+| Flooding | Message size limit; a socket that floods is closed; ten windows for one player; a ceiling for abandoned rooms | `security.test.ts`, `keeping.test.ts` |
 | Stolen database copy | Tokens and login links are stored as hashes; no passwords exist | `auth.test.ts` |
 | Secrets in the repository or the log | Environment variables only; redaction in the logger; unsafe production settings are refused at the start | `security.test.ts` |
 

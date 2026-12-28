@@ -5,7 +5,7 @@ let server: TestServer;
 /** The same server with the limits that production has. */
 let strict: TestServer;
 beforeAll(async () => {
-  [server, strict] = await Promise.all([testServer(), testServer({ RATE_LIMITS: 'true' })]);
+  [server, strict] = await Promise.all([testServer(), testServer({ RATE_LIMITS: 'true', TRUSTED_PROXIES: '1' })]);
 });
 afterAll(() => Promise.all([server.close(), strict.close()]));
 
@@ -111,13 +111,37 @@ describe('too many requests', () => {
     p.close();
   });
 
-  it('stop mass registration and searching for people', async () => {
-    let refused = 0;
-    for (let i = 0; i < 40; i++) {
-      const response = await fetch(`${strict.url}/api/guest`, { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'bot', avatar: 'marco', locale: 'en' }) });
-      if (response.status === 429) refused++;
+  it.each([
+    ['one address', () => '203.0.113.9', '203.0.113.10'],
+    ['an IPv6 network with an address for every request', (i: number) => `2001:db8:1:2::${i.toString(16)}`, '2001:db8:1:3::1'],
+  ])('stop mass registration from %s', async (_name, address, neighbour) => {
+    const register = async (from: string) => {
+      const headers = { origin: ORIGIN, 'content-type': 'application/json', 'x-forwarded-for': from };
+      return (await fetch(`${strict.url}/api/guest`, { method: 'POST', headers, body: JSON.stringify({ name: 'bot', avatar: 'marco', locale: 'en' }) })).status;
+    };
+    const answers = [];
+    for (let i = 1; i <= 34; i++) answers.push(await register(address(i)));
+    expect(answers).toEqual([...Array(30).fill(201), ...Array(4).fill(429)]);
+    expect(await register(neighbour), 'somebody else').toBe(201);
+  });
+
+  it('stop searching for people', async () => {
+    const p = await Player.guest(strict, 'מחפש', false);
+    const answers = [];
+    for (let i = 0; i < 23; i++) answers.push((await p.raw('POST', '/api/friends', { query: i % 2 ? `person${i}@example.com` : `basil-${i}0000` })).status);
+    expect(answers.slice(0, 20)).toEqual(Array.from({ length: 20 }, (_, i) => (i % 2 ? 202 : 404)));
+    expect(answers.slice(20)).toEqual([429, 429, 429]);
+  });
+
+  it('leave a person ten windows; the oldest closes for another one', async () => {
+    const p = await Player.guest(server, 'חלונות', false);
+    const windows: NonNullable<Player['socket']>[] = [];
+    for (let i = 0; i < 12; i++) {
+      await p.connect();
+      windows.push(p.socket!);
     }
-    expect(refused).toBeGreaterThan(5);
+    await expect.poll(() => windows.map((w) => w.connected)).toEqual([false, false, ...Array(10).fill(true)]);
+    windows.forEach((w) => w.disconnect());
   });
 });
 

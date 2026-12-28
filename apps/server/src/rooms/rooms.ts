@@ -13,6 +13,8 @@ import { Saver } from './saver.ts';
 const MINUTE = 60_000;
 /** How long a room without anybody in it is kept. */
 const KEEP = { lobby: 10 * MINUTE, finished: 10 * MINUTE, playing: 24 * 60 * MINUTE, solo: 7 * 24 * 60 * MINUTE };
+/** At most this many of them, about 250 MB. Beyond that the ones that were left first go early. */
+const MOST_EMPTY = 5_000;
 
 export interface RoomSeat {
   id: string;
@@ -349,9 +351,10 @@ export class Rooms {
 
   private sweep(): void {
     const now = Date.now();
-    for (const room of this.rooms.values()) {
+    const empty = [...this.rooms.values()].filter((r) => r.emptySince !== null).sort((a, b) => b.emptySince! - a.emptySince!);
+    for (const [place, room] of empty.entries()) {
       const keep = room.status === 'playing' && room.solo ? KEEP.solo : KEEP[room.status];
-      if (room.emptySince !== null && now - room.emptySince > keep) this.close(room);
+      if (place >= MOST_EMPTY || now - room.emptySince! > keep) this.close(room);
     }
   }
 

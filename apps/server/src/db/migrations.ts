@@ -115,4 +115,12 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       create index game_players_user on game_players (user_id);
     `,
   },
+  {
+    id: 2,
+    name: 'friend requests to an address',
+    sql: `
+      -- Asked for by address: whoever asked does not see the request, or it would tell them that the address has an account.
+      alter table friendships add column by_address boolean not null default false;
+    `,
+  },
 ];

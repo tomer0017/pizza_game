@@ -91,6 +91,28 @@ describe('a session', () => {
     expect(await me(thief)).toBe(null);
   });
 
+  it('survives when several windows open at the moment the token is due', async () => {
+    const p = await Player.guest(server, 'חלונות', false);
+    await age(`update sessions set rotated_at = now() - interval '8 days' where user_id = '${p.me.id}'`);
+    // While the session is locked, every window gets as far as asking for a new token.
+    const lock = await server.services.db.connect();
+    await lock.query('begin');
+    await lock.query('select 1 from sessions where user_id = $1 for update', [p.me.id]);
+    const windows = Promise.all(Array.from({ length: 6 }, () => fetch(`${server.url}/api/me`, { headers: { cookie: p.cookieHeader() } })));
+    await expect.poll(async () => (await age(`select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`)).rowCount).toBe(6);
+    await lock.query('commit');
+    lock.release();
+    const answers = await windows;
+    const tokens = answers.flatMap((a) => a.headers.getSetCookie()).map((c) => c.slice('dough='.length, c.indexOf(';')));
+    expect(tokens).toHaveLength(1);
+    // Whichever answer arrives last, the browser holds a token that works.
+    for (const token of [tokens[0]!, p.cookies.get('dough')!]) {
+      const later = new Player(server);
+      later.cookies.set('dough', token);
+      expect(await me(later)).toEqual(p.me);
+    }
+  });
+
   it('ends when it expires, and with signing out', async () => {
     const [p, q] = await Promise.all([Player.guest(server, 'א'), Player.guest(server, 'ב')]);
     await age(`update sessions set expires_at = now() - interval '1 second' where user_id = '${p.me.id}'`);

@@ -9,6 +9,7 @@ import { endSession, readSession, startSession, type SignedIn } from '../auth/se
 import { signIn, type Proof } from '../auth/sign-in.ts';
 import { acceptFriend, block, isBlocked, listFriends, removeFriend, requestFriend, unblock, type PersonRow } from '../db/friends.ts';
 import { createUser, findUserByEmail, findUserByUsername, toMe, updateUser, type User } from '../db/users.ts';
+import { network } from '../limits.ts';
 import { Refusal } from '../refusal.ts';
 import type { Services } from '../services.ts';
 import { serveClient } from './static.ts';
@@ -77,7 +78,7 @@ export function createApp(services: Services): express.Express {
   app.use('/api', api);
   api.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!limits.allow(`http/${req.ip}`, 240, 60)) throw new Refusal('too-many-requests');
+    if (!limits.allow(`http/${network(req.ip)}`, 240, 60)) throw new Refusal('too-many-requests');
     // Requests that change something must come from our own pages. Together with SameSite cookies this stops CSRF.
     if (!['GET', 'HEAD'].includes(req.method) && !config.origins.has(req.headers.origin ?? '')) return void res.status(403).json({ error: 'bad-request' });
     next();
@@ -112,7 +113,7 @@ export function createApp(services: Services): express.Express {
     const input = read(guestRequest, req.body);
     // Whoever is already known stays the same person.
     if (req.session) return void res.json(answer(req.session.user));
-    limited(`guest/${req.ip}`, 30, 3600);
+    limited(`guest/${network(req.ip)}`, 30, 3600);
     const user = await createUser(db, input);
     setSessionCookie(res, config.secure, await startSession(db, user.id));
     res.status(201).json(answer(user));
@@ -155,7 +156,7 @@ export function createApp(services: Services): express.Express {
 
   api.get('/auth/google', async (req, res) => {
     if (!google) throw new Refusal('unavailable');
-    limited(`google/${req.ip}`, 20, 600);
+    limited(`google/${network(req.ip)}`, 20, 600);
     const { url, attempt } = await google.begin();
     res.cookie(OIDC_COOKIE, JSON.stringify(attempt), { ...oidcCookie, maxAge: 600_000 });
     res.redirect(303, url);
@@ -163,7 +164,7 @@ export function createApp(services: Services): express.Express {
 
   api.get('/auth/google/callback', withSession(false), async (req, res) => {
     if (!google) throw new Refusal('unavailable');
-    limited(`google/${req.ip}`, 20, 600);
+    limited(`google/${network(req.ip)}`, 20, 600);
     res.clearCookie(OIDC_COOKIE, oidcCookie);
     try {
       const attempt = JSON.parse(parseCookies(req.headers.cookie)[OIDC_COOKIE] ?? 'null') as Attempt | null;
@@ -181,7 +182,7 @@ export function createApp(services: Services): express.Express {
   api.post('/auth/email', withSession(false), async (req, res) => {
     if (!emails) throw new Refusal('unavailable');
     const { email, locale } = read(emailLoginRequest, req.body);
-    limited(`mail/${req.ip}`, 8, 3600);
+    limited(`mail/${network(req.ip)}`, 8, 3600);
     // The answer is always the same, so nobody can find out which addresses have an account.
     emails.send(email, locale, req.session?.user.id ?? null).catch((err: unknown) => log.error({ err }, 'sending a sign-in link failed'));
     res.status(202).json({ sent: true });
@@ -190,7 +191,7 @@ export function createApp(services: Services): express.Express {
   api.post('/auth/email/verify', withSession(false), async (req, res) => {
     if (!emails) throw new Refusal('unavailable');
     const { token: link } = read(emailVerifyRequest, req.body);
-    limited(`verify/${req.ip}`, 20, 600);
+    limited(`verify/${network(req.ip)}`, 20, 600);
     const proof = await emails.redeem(link);
     if (!proof) throw new Refusal('link-expired');
     const visitor = req.session?.user ?? null;
@@ -217,13 +218,14 @@ export function createApp(services: Services): express.Express {
     const { id } = me(req);
     const { query } = read(friendRequest, req.body);
     limited(`friends/${id}`, 20, 3600);
-    limited(`friends-ip/${req.ip}`, 60, 3600);
+    limited(`friends-ip/${network(req.ip)}`, 60, 3600);
     if (query.includes('@')) {
       const address = read(emailSchema, query);
       const other = await findUserByEmail(db, address);
       if (other && other.id !== id && !(await isBlocked(db, id, other.id))) {
-        await requestFriend(db, id, other.id);
-        changed(id, other.id);
+        const result = await requestFriend(db, id, other.id, true);
+        changed(other.id);
+        if (result === 'accepted') changed(id);
       }
       // Whether the address has an account stays unsaid.
       return void res.status(202).json({ result: 'maybe' });
