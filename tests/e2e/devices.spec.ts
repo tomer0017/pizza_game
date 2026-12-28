@@ -62,7 +62,8 @@ const hidden = (p: Player): Promise<string[]> =>
     const { scrollHeight, clientHeight } = [...document.querySelectorAll('.modal-body')].at(-1)!;
     return scrollHeight > clientHeight + 1 ? [`${scrollHeight - clientHeight} px have to be scrolled into sight`] : [];
   });
-const solo = (seats: number, edition: 'classic' | 'expanded', more = {}) => ({ solo: { seats, edition, turnSeconds: 60, showScores: true, ...more } });
+/** With a clock on the table. It is the longest there is: when a turn ends, the windows for acting close by themselves. */
+const solo = (seats: number, edition: 'classic' | 'expanded', more = {}) => ({ solo: { seats, edition, turnSeconds: 120, showScores: true, ...more } });
 
 test.describe('the table fits', () => {
   for (const [seats, edition, locale] of [[5, 'expanded', 'he'], [5, 'expanded', 'en'], [5, 'classic', 'he'], [4, 'expanded', 'he'], [3, 'expanded', 'en'], [3, 'classic', 'he'], [2, 'expanded', 'he'], [2, 'classic', 'en']] as const) {
@@ -130,7 +131,8 @@ test.describe('every window fits', () => {
             const tall: string[] = [];
             for (const tile of document.querySelectorAll<HTMLElement>('.tile')) {
               tile.click();
-              await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+              // Long enough for the new words to be there. Nothing has to be painted for measuring.
+              await new Promise((done) => setTimeout(done));
               const over = body.scrollHeight - body.clientHeight;
               if (over > 1) tall.push(`${tile.querySelector('.tile-name')!.textContent}: ${over} px have to be scrolled into sight`);
             }
