@@ -5,7 +5,7 @@ import { CARD_RULES, isDuplicate, resolvePicks } from './cards.ts';
 import type { GameEvent } from './events.ts';
 import { activePlayer, amount, cardOf, change, customerOf, entries, exchangeRate, lookup, missingFor, playerById, recipeOf, score, yieldOf } from './lookup.ts';
 import type { GameState, OrderTarget, PlayerId, PlayerState, Stock, Trade } from './state.ts';
-import { announce, cardsLeft, checkVictory, drawCard, drawCustomer, finish, payFromBank, payToBank, returnToBank, takeFromBank, takeFromMarket, type Table } from './table.ts';
+import { announce, cardsLeft, checkVictory, drawCard, drawCustomer, finish, payFromBank, payToBank, refreshMarket, returnToBank, takeFromBank, takeFromMarket, type Table } from './table.ts';
 import { randomInt } from './rng.ts';
 
 export type ApplyResult = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; error: RuleErrorCode };
@@ -448,6 +448,7 @@ function endTurn(t: Table): void {
     announce(t, { type: 'turn-skipped', player: next.id });
   }
   state.turn = { player, number: turn.number + 1, round, phase: 'roll', dice: null, personalServed: 0, centralServed: 0, cardsPlayed: 0, offersMade: 0, cardsBought: [] };
+  refreshMarket(t);
   announce(t, { type: 'turn-started', player: state.players[player]!.id, turn: state.turn.number, round });
 }
 

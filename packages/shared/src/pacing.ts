@@ -9,13 +9,13 @@ export function showTime(event: GameEvent): number {
     case 'game-started':
       return 2400;
     case 'turn-started':
-      return 500;
+      return 400;
     case 'turn-skipped':
       return 900;
     case 'dice-rolled':
-      return 1250;
+      return 1150;
     case 'suppliers-paid':
-      return event.grants.length ? 900 + Math.min(8, event.grants.length) * 80 : 350;
+      return event.grants.length ? 780 + Math.min(8, event.grants.length) * 60 : 350;
     case 'seven-taken':
       return 650;
     case 'supplier-bought':
@@ -23,7 +23,7 @@ export function showTime(event: GameEvent): number {
     case 'number-bought':
     case 'card-bought':
     case 'exchanged':
-      return 850;
+      return 780;
     case 'trade-offered':
     case 'trade-countered':
     case 'trade-rejected':
@@ -33,16 +33,16 @@ export function showTime(event: GameEvent): number {
     case 'trade-accepted':
       return 1100;
     case 'pizza-started':
-      return 600;
+      return 480;
     case 'ingredient-added':
-      return 430;
+      return 380;
     case 'ingredients-removed':
     case 'pizza-cleared':
       return 250;
     case 'pizza-served':
-      return 2100;
+      return 1900;
     case 'customer-arrived':
-      return 650;
+      return 520;
     case 'card-played':
       return 1700;
     case 'ingredient-gained':

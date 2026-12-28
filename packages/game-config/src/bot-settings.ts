@@ -24,12 +24,10 @@ export const BOT_SETTINGS: Record<BotLevel, BotSettings> = {
  * Milliseconds a bot waits before a move, on top of the time the table needs to show the previous one. Long enough to
  * follow, short enough that nobody waits for a computer.
  */
-export const BOT_THINKS: Record<'roll' | 'seven' | 'add' | 'serve' | 'end-turn' | 'trade' | 'other', number> = {
-  roll: 450,
-  seven: 600,
+export const BOT_THINKS: Record<'roll' | 'seven' | 'add' | 'trade' | 'other', number> = {
+  roll: 350,
+  seven: 500,
   add: 40,
-  serve: 350,
-  'end-turn': 250,
   trade: 1200,
-  other: 500,
+  other: 380,
 };

@@ -67,6 +67,8 @@ export interface TurnRules {
   suppliersPerTopping: number;
   /** Face-up number cards to choose from in the shop. */
   numberMarketSize: number;
+  /** Face-up numbers replaced whenever a turn begins, so that the ones nobody wants do not block the shop. */
+  marketTurnover: number;
   tradeOffersPerTurn: number;
   tradeCounterLimit: number;
   /** What a card that closes a pizzeria does to its owner. */

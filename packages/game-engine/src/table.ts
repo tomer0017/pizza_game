@@ -57,6 +57,14 @@ export function fillMarket(t: Table): void {
   }
 }
 
+/** Puts the numbers that have been on show the longest away and reveals new ones. */
+export function refreshMarket(t: Table): void {
+  const { market, discard } = t.state.numbers;
+  const going = Math.min(t.rules.turn.marketTurnover, numbersLeft(t.state));
+  discard.push(...market.splice(0, going));
+  fillMarket(t);
+}
+
 // ---- coins and ingredients never appear from nowhere: they move between a player and the bank
 
 /** Pays as much of `coins` as the bank still has and returns what was really paid. */

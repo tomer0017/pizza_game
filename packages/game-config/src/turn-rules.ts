@@ -15,6 +15,7 @@ export const TURN_RULES: TurnRules = {
   sameNumberTwiceOnSupplier: true,
   suppliersPerTopping: 1,
   numberMarketSize: 3,
+  marketTurnover: 1,
   tradeOffersPerTurn: 3,
   tradeCounterLimit: 2,
   shutdownTurns: 1,

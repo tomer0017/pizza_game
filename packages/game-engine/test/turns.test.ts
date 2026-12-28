@@ -62,6 +62,18 @@ describe('the start of a game', () => {
     for (const wins of Object.values(first)) expect(wins).toBeGreaterThan(420);
   });
 
+  it('replaces the oldest number in the shop at the start of every turn', () => {
+    const t = new TestTable(3).start();
+    const [, second, third] = t.state.numbers.market;
+    t.do({ type: 'end-turn' });
+    expect(t.state.numbers.market).toHaveLength(3);
+    expect(t.state.numbers.market.slice(0, 2)).toEqual([second, third]);
+    // The numbers stay where they are for as long as the turn lasts.
+    const now = [...t.state.numbers.market];
+    t.rig(1, 1).do({ type: 'roll' });
+    expect(t.state.numbers.market).toEqual(now);
+  });
+
   it('is the same game for the same seed and the same actions', () => {
     const play = () => {
       const t = new TestTable(3, 'expanded', 'same');
