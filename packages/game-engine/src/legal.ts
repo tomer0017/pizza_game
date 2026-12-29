@@ -103,7 +103,8 @@ function cardVerdict({ economy, turn }: Ruleset, state: GameState, me: PlayerSta
 function legalCard(rules: Ruleset, state: GameState, me: PlayerState, card: string, waiting: Verdict): LegalCard {
   const rule = CARD_RULES[cardOf(rules, card).kind];
   const t: Table = { rules, state, events: [] };
-  const rivals = needsRival(rule) ? legalRivals(t, me, rule).map((r) => ({ id: r.id, ingredients: rule.targets?.(t, me, r) ?? [] })) : [];
+  // Sorted, because a saved game comes back from the database with its ingredients in another order.
+  const rivals = needsRival(rule) ? legalRivals(t, me, rule).map((r) => ({ id: r.id, ingredients: (rule.targets?.(t, me, r) ?? []).toSorted() })) : [];
   let blocked: Verdict = waiting ?? cardTiming(rules, state, card);
   if (!blocked) {
     try {
