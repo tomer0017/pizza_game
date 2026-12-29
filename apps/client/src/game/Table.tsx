@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useWords } from '../i18n/index.ts';
 import { art } from '../lib/art.ts';
+import { Logo } from '../ui/Logo.tsx';
 import { backCloses, useNav } from '../lib/nav.ts';
 import { keepAwake, useViewport } from '../lib/viewport.ts';
 import { act } from './act.ts';
@@ -56,7 +57,7 @@ export function Table() {
         <source srcSet={art.file(`scenes/table-${layout.shape}.avif`)} type="image/avif" />
         <img src={art.file(`scenes/table-${layout.shape}.webp`)} alt="" draggable={false} />
       </picture>
-      {layout.logo && <img className="table-logo" src={art.logo} alt="Dough District" style={{ left: layout.logo.x, top: layout.logo.y, width: layout.logo.w, height: layout.logo.h }} draggable={false} />}
+      {layout.logo && <Logo className="table-logo" style={{ left: layout.logo.x, top: layout.logo.y, width: layout.logo.w, height: layout.logo.h }} />}
       <h1 className="sr-only">Dough District</h1>
       {rivals.map((p, i) => (
         <Seat key={p.id} player={p} box={layout.rivals[i]!} index={i} />

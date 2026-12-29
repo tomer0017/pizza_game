@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useWords } from '../i18n/index.ts';
-import { art, preloadGame } from '../lib/art.ts';
+import { preloadGame } from '../lib/art.ts';
 import { useFriends } from '../lib/friends.ts';
 import { go, openSheet } from '../lib/nav.ts';
 import { usePrefs } from '../lib/prefs.ts';
@@ -8,6 +8,7 @@ import { playNow, useRooms } from '../lib/rooms.ts';
 import { lastCard, useSession } from '../lib/session.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Button, Face } from '../ui/kit.tsx';
+import { Logo } from '../ui/Logo.tsx';
 
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone;
 
@@ -38,7 +39,7 @@ export function Home() {
       </nav>
       <div className="home-main">
         <h1>
-          <img src={art.logo} alt="Dough District" draggable={false} />
+          <Logo />
         </h1>
         {active ? (
           <Button tone="green" className="big" icon="play" glow onClick={() => go('room')}>

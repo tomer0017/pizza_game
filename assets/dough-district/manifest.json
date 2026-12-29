@@ -1,0 +1,1298 @@
+{
+  "name": "Dough District",
+  "version": 1,
+  "generator": "Built-in image_gen; deterministic Sharp registration and export",
+  "colorSpace": "sRGB",
+  "alpha": "straight/unpremultiplied",
+  "pizza": {
+    "width": 1536,
+    "height": 1128,
+    "center": [
+      768,
+      564
+    ],
+    "light": "upper-left",
+    "projection": "orthographic, 40-degree elevation"
+  },
+  "runtimeIngredientMap": {
+    "dough": "dough",
+    "tomato-sauce": "sauce",
+    "yellow-cheese": "cheese",
+    "onion": "onion",
+    "mushrooms": "mushroom",
+    "black-olives": "olive",
+    "feta-cheese": "feta",
+    "hot-pepper": "chili",
+    "pineapple": "pineapple",
+    "tuna": "tuna",
+    "artichoke": "artichoke",
+    "sweet-potato": "sweetpotato"
+  },
+  "runtimeActionMap": {
+    "ingredient-gift": "gain-ingredient",
+    "ingredient-theft": "steal-ingredient",
+    "supplier-theft": "steal-supplier",
+    "hidden-card-theft": "steal-card",
+    "number-swap": "swap-number-rival",
+    "customer-swap": "swap-customer-rival",
+    "number-redraw": "swap-number-bank",
+    "customer-redraw": "swap-customer-bank",
+    "expired-ingredients": "expired",
+    "temporary-pizzeria-closure": "shutdown",
+    "extra-satisfied-customer": "happy-customer"
+  },
+  "assets": [
+    {
+      "id": "ingredients/dough",
+      "category": "ingredients",
+      "name": "dough",
+      "png": "masters/ingredients/dough.png",
+      "webp": "webp/ingredients/dough.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "3adfdb2f206cffe80373692cea9ae8243707a48a3b7a0741db23c2f547bff112"
+    },
+    {
+      "id": "ingredients/tomato-sauce",
+      "category": "ingredients",
+      "name": "tomato-sauce",
+      "png": "masters/ingredients/tomato-sauce.png",
+      "webp": "webp/ingredients/tomato-sauce.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "fc79a8e2196d84415186cb92b87cd5c2bf6d8a476e5071ae9dfadf1b8581aaa1"
+    },
+    {
+      "id": "ingredients/yellow-cheese",
+      "category": "ingredients",
+      "name": "yellow-cheese",
+      "png": "masters/ingredients/yellow-cheese.png",
+      "webp": "webp/ingredients/yellow-cheese.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "64b2e6754ad3f8025ba918743d292726e75f70839d5f452ffc5076650ad1d891"
+    },
+    {
+      "id": "ingredients/onion",
+      "category": "ingredients",
+      "name": "onion",
+      "png": "masters/ingredients/onion.png",
+      "webp": "webp/ingredients/onion.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "f23751bdf30602a65ac249244b50d29e227fe3108f65ab6fd301552e8e0e58ec"
+    },
+    {
+      "id": "ingredients/mushrooms",
+      "category": "ingredients",
+      "name": "mushrooms",
+      "png": "masters/ingredients/mushrooms.png",
+      "webp": "webp/ingredients/mushrooms.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "fc49cbda8a3bae582914b171b93d7b5d67aab7aecc218cade9e928df14a3daf7"
+    },
+    {
+      "id": "ingredients/black-olives",
+      "category": "ingredients",
+      "name": "black-olives",
+      "png": "masters/ingredients/black-olives.png",
+      "webp": "webp/ingredients/black-olives.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "ba17be3a4ee7181e35138361a3a459d07ec77d00eae38dc82eaf282adb87666c"
+    },
+    {
+      "id": "ingredients/feta-cheese",
+      "category": "ingredients",
+      "name": "feta-cheese",
+      "png": "masters/ingredients/feta-cheese.png",
+      "webp": "webp/ingredients/feta-cheese.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "7c9b2e2516ea945234984f5e4d0690ac0eba58dc77a2d322b6106b6b5fb94247"
+    },
+    {
+      "id": "ingredients/hot-pepper",
+      "category": "ingredients",
+      "name": "hot-pepper",
+      "png": "masters/ingredients/hot-pepper.png",
+      "webp": "webp/ingredients/hot-pepper.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "a3b22cb063c030e707da9785bb27f39a97f06b29f49d9b0ed4f596aa3a38bc85"
+    },
+    {
+      "id": "ingredients/pineapple",
+      "category": "ingredients",
+      "name": "pineapple",
+      "png": "masters/ingredients/pineapple.png",
+      "webp": "webp/ingredients/pineapple.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "bd007295227312fbc48ae10bcdbe6c148940610f10681434d5a57151bf48fdec"
+    },
+    {
+      "id": "ingredients/tuna",
+      "category": "ingredients",
+      "name": "tuna",
+      "png": "masters/ingredients/tuna.png",
+      "webp": "webp/ingredients/tuna.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "cd9081f0cdd6637b2c5120d1dadbf37388ca95757c8bc461ede415ab00d16f6d"
+    },
+    {
+      "id": "ingredients/artichoke",
+      "category": "ingredients",
+      "name": "artichoke",
+      "png": "masters/ingredients/artichoke.png",
+      "webp": "webp/ingredients/artichoke.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "713187547b8caab01f44494c07f95bf3e170695d8ac94108d2ecb5c9b3c88a98"
+    },
+    {
+      "id": "ingredients/sweet-potato",
+      "category": "ingredients",
+      "name": "sweet-potato",
+      "png": "masters/ingredients/sweet-potato.png",
+      "webp": "webp/ingredients/sweet-potato.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "dd56f8e1d6ea64e8e3ce0f9e311eae2938fba7eb575a513b357f9ee3d3345412"
+    },
+    {
+      "id": "customers/boy",
+      "category": "customers",
+      "name": "boy",
+      "png": "masters/customers/boy.png",
+      "webp": "webp/customers/boy.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "2a3a4286a602abdc7b50f3664bdfef9186b2ed70fd845813a2bded89533202f8"
+    },
+    {
+      "id": "customers/girl",
+      "category": "customers",
+      "name": "girl",
+      "png": "masters/customers/girl.png",
+      "webp": "webp/customers/girl.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "f3d3f724abdf029913c46858bd71ff7bb362efb97931d2a92d40d60bdf549361"
+    },
+    {
+      "id": "customers/teen",
+      "category": "customers",
+      "name": "teen",
+      "png": "masters/customers/teen.png",
+      "webp": "webp/customers/teen.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "ebf0edbeb68b7c4f9016597d5fb0dc8221f8c931bb977b1b92d2a7d91f947859"
+    },
+    {
+      "id": "customers/student",
+      "category": "customers",
+      "name": "student",
+      "png": "masters/customers/student.png",
+      "webp": "webp/customers/student.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "3e54e513379f33b1376e89e29b11fea731ac1ec2ea75a9ec09951b0922dbda05"
+    },
+    {
+      "id": "customers/grandma",
+      "category": "customers",
+      "name": "grandma",
+      "png": "masters/customers/grandma.png",
+      "webp": "webp/customers/grandma.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "5f850e2d15ca4b9d454bb6bfe6ca78dc342f516c759843fa385fbbe2362d886e"
+    },
+    {
+      "id": "customers/grandpa",
+      "category": "customers",
+      "name": "grandpa",
+      "png": "masters/customers/grandpa.png",
+      "webp": "webp/customers/grandpa.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "dbd8ae1b69523cba4ab6b36ae56266842d3da377e191544f1fb16b81912002aa"
+    },
+    {
+      "id": "customers/tourist",
+      "category": "customers",
+      "name": "tourist",
+      "png": "masters/customers/tourist.png",
+      "webp": "webp/customers/tourist.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "7d2c3c7790e9e791b2dc7fab73f636397595ba500eaee14811872d0a35297017"
+    },
+    {
+      "id": "customers/business",
+      "category": "customers",
+      "name": "business",
+      "png": "masters/customers/business.png",
+      "webp": "webp/customers/business.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "4b3698d524f41356252b30365aa18fb0a8ffcb8ba469579c7ff446630be98ea4"
+    },
+    {
+      "id": "customers/artist",
+      "category": "customers",
+      "name": "artist",
+      "png": "masters/customers/artist.png",
+      "webp": "webp/customers/artist.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "836ce5fff134b0cd4beeeb6455e2e5067c26a0f896bbb81ba50c45c47b3ab585"
+    },
+    {
+      "id": "customers/chef",
+      "category": "customers",
+      "name": "chef",
+      "png": "masters/customers/chef.png",
+      "webp": "webp/customers/chef.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "dd63c0b673d174b20eb2921d9da1bc3693ae2775975e73d2d1fc8f0ad16aa8f7"
+    },
+    {
+      "id": "customers/surfer",
+      "category": "customers",
+      "name": "surfer",
+      "png": "masters/customers/surfer.png",
+      "webp": "webp/customers/surfer.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "2fd6f5c9c9574d7893455c075f3dbddb2989a6cd0d30c07aae11410b2c057782"
+    },
+    {
+      "id": "customers/professor",
+      "category": "customers",
+      "name": "professor",
+      "png": "masters/customers/professor.png",
+      "webp": "webp/customers/professor.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "bbec0659727a73d42fc30576d6518ca23e46f5941680c5539610947d2ebf91e3"
+    },
+    {
+      "id": "customers/musician",
+      "category": "customers",
+      "name": "musician",
+      "png": "masters/customers/musician.png",
+      "webp": "webp/customers/musician.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "a06228dd3d9d77d6380beba68e22abdd04d4f52febb378814fb011d8d80595a6"
+    },
+    {
+      "id": "customers/gardener",
+      "category": "customers",
+      "name": "gardener",
+      "png": "masters/customers/gardener.png",
+      "webp": "webp/customers/gardener.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "d7445d8de00a50b69a488ba0c2a590977d3d6defc93d6b7e4111f37db616501f"
+    },
+    {
+      "id": "customers/runner",
+      "category": "customers",
+      "name": "runner",
+      "png": "masters/customers/runner.png",
+      "webp": "webp/customers/runner.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "5c6f6f3078d9c3f87b4dc237086e03d15fbb1221854e4bcd02a6fe17666621dc"
+    },
+    {
+      "id": "customers/diva",
+      "category": "customers",
+      "name": "diva",
+      "png": "masters/customers/diva.png",
+      "webp": "webp/customers/diva.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "7d7954198f2ead1c8a4bcffd4005bd6795d5f3a6a0451fba0493eaeef068f259"
+    },
+    {
+      "id": "customers/detective",
+      "category": "customers",
+      "name": "detective",
+      "png": "masters/customers/detective.png",
+      "webp": "webp/customers/detective.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "c2a834243cb300f7436e0890a20971d565a307a7435dc1fa09324750ec8cae12"
+    },
+    {
+      "id": "customers/baker",
+      "category": "customers",
+      "name": "baker",
+      "png": "masters/customers/baker.png",
+      "webp": "webp/customers/baker.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "d7404b69fc83fb2e5df5502b9c1bf55636a4fd488bf16843a473ddfcfc8f8f0a"
+    },
+    {
+      "id": "customers/sailor",
+      "category": "customers",
+      "name": "sailor",
+      "png": "masters/customers/sailor.png",
+      "webp": "webp/customers/sailor.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "e9a2940aa0fbd9301a089a033747b801945503b61f3dfaf97844179acec9caf2"
+    },
+    {
+      "id": "customers/pilot",
+      "category": "customers",
+      "name": "pilot",
+      "png": "masters/customers/pilot.png",
+      "webp": "webp/customers/pilot.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "d660f6572be958a91155ddc470f521389259dc860184f62299c3e40246e66b72"
+    },
+    {
+      "id": "customers/gamer",
+      "category": "customers",
+      "name": "gamer",
+      "png": "masters/customers/gamer.png",
+      "webp": "webp/customers/gamer.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "97b07c6cbc95060ccdab66928a894602d4b313515ef929732d127e5d6da1e549"
+    },
+    {
+      "id": "customers/florist",
+      "category": "customers",
+      "name": "florist",
+      "png": "masters/customers/florist.png",
+      "webp": "webp/customers/florist.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "313f7072a6d520d5c52d512772df4b69fa15bbf64f41011e32c309481ecc5b6f"
+    },
+    {
+      "id": "customers/twin",
+      "category": "customers",
+      "name": "twin",
+      "png": "masters/customers/twin.png",
+      "webp": "webp/customers/twin.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "8d2db1dfedf8e55193fbbba0df706ebf67062acfabf3ee548f76b23965b93af8"
+    },
+    {
+      "id": "customers/magician",
+      "category": "customers",
+      "name": "magician",
+      "png": "masters/customers/magician.png",
+      "webp": "webp/customers/magician.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "c5ffdadc1af577e83eceea83da5b1e349eb9a56d49ce458bad48a9a6f963f839"
+    },
+    {
+      "id": "avatars/marco",
+      "category": "avatars",
+      "name": "marco",
+      "png": "masters/avatars/marco.png",
+      "webp": "webp/avatars/marco.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "cc866324f387e67bf123f9c6fad250829423d4fa615b481ec867cac493acbb08"
+    },
+    {
+      "id": "avatars/sofia",
+      "category": "avatars",
+      "name": "sofia",
+      "png": "masters/avatars/sofia.png",
+      "webp": "webp/avatars/sofia.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "fe71ed4882590abd19a6bb245c14e083a40c89166401c914bb99a67fff989b25"
+    },
+    {
+      "id": "avatars/luca",
+      "category": "avatars",
+      "name": "luca",
+      "png": "masters/avatars/luca.png",
+      "webp": "webp/avatars/luca.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "d74ede7f34e359af4906d2d77d7b2e5a700b23fd903479295bf9f038228eb23d"
+    },
+    {
+      "id": "avatars/elena",
+      "category": "avatars",
+      "name": "elena",
+      "png": "masters/avatars/elena.png",
+      "webp": "webp/avatars/elena.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "058c7be920871cf2a17f84998af3ccf1102d91364fec064e8405a6d33a92d231"
+    },
+    {
+      "id": "avatars/gina",
+      "category": "avatars",
+      "name": "gina",
+      "png": "masters/avatars/gina.png",
+      "webp": "webp/avatars/gina.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "e0778ae84d48a7bd15fe11fdce8f4015370a958054efabf934358061bc7ffed7"
+    },
+    {
+      "id": "avatars/dario",
+      "category": "avatars",
+      "name": "dario",
+      "png": "masters/avatars/dario.png",
+      "webp": "webp/avatars/dario.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "fd8b17dc4e12c5a284014a766a9f375cf2498241052ee36d97f367da2f3fa465"
+    },
+    {
+      "id": "avatars/rosa",
+      "category": "avatars",
+      "name": "rosa",
+      "png": "masters/avatars/rosa.png",
+      "webp": "webp/avatars/rosa.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "5aef2d057d41031e5de3096ff7e45b28abc36209e74287151f8e16e8a0174643"
+    },
+    {
+      "id": "avatars/beppe",
+      "category": "avatars",
+      "name": "beppe",
+      "png": "masters/avatars/beppe.png",
+      "webp": "webp/avatars/beppe.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "00e23601d351f5d350b9a5948553ccb8fa2a1b3419679b2f0fa80df3b1a3c800"
+    },
+    {
+      "id": "avatars/nina",
+      "category": "avatars",
+      "name": "nina",
+      "png": "masters/avatars/nina.png",
+      "webp": "webp/avatars/nina.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "a8d33bbdab00a4e632900d7852ae4c261eb041b57e345d1749a9a4de43b8e12d"
+    },
+    {
+      "id": "avatars/amir",
+      "category": "avatars",
+      "name": "amir",
+      "png": "masters/avatars/amir.png",
+      "webp": "webp/avatars/amir.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "b23ff897cd761a95e141dc117c4024916d9effe3926713ef4e83b15b36d59fb7"
+    },
+    {
+      "id": "avatars/isabella",
+      "category": "avatars",
+      "name": "isabella",
+      "png": "masters/avatars/isabella.png",
+      "webp": "webp/avatars/isabella.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "cc69acdbcb7cae22afb5006ddf1fa12ffe9e99fa1b812e8e9182bbeee848b71c"
+    },
+    {
+      "id": "avatars/enzo",
+      "category": "avatars",
+      "name": "enzo",
+      "png": "masters/avatars/enzo.png",
+      "webp": "webp/avatars/enzo.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "1edf54a84f30c3f04bbef8b54187c9c73d08e9d50f78a2d56dbe052de2d7e00a"
+    },
+    {
+      "id": "actions/ingredient-gift",
+      "category": "actions",
+      "name": "ingredient-gift",
+      "png": "masters/actions/ingredient-gift.png",
+      "webp": "webp/actions/ingredient-gift.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "ecfae3d68272d3ccea4ac31a65d2df58832414362a2526009e373bfc06631c1b"
+    },
+    {
+      "id": "actions/ingredient-theft",
+      "category": "actions",
+      "name": "ingredient-theft",
+      "png": "masters/actions/ingredient-theft.png",
+      "webp": "webp/actions/ingredient-theft.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "38f8ffc0f4575cbff5f5e608db2065c800abebc147785937663a0cf261660c47"
+    },
+    {
+      "id": "actions/supplier-theft",
+      "category": "actions",
+      "name": "supplier-theft",
+      "png": "masters/actions/supplier-theft.png",
+      "webp": "webp/actions/supplier-theft.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "b39f22933e30d358e8befb6f1106f7273f0c3fa91314c1730cd92e84f0606c0c"
+    },
+    {
+      "id": "actions/hidden-card-theft",
+      "category": "actions",
+      "name": "hidden-card-theft",
+      "png": "masters/actions/hidden-card-theft.png",
+      "webp": "webp/actions/hidden-card-theft.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "7c5ab6edd3b112e46d397e0f7251eb2ad997b6d44c2d5dfa675306f3e25cd64f"
+    },
+    {
+      "id": "actions/number-swap",
+      "category": "actions",
+      "name": "number-swap",
+      "png": "masters/actions/number-swap.png",
+      "webp": "webp/actions/number-swap.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "25489038bb7ba9e4ff4830f7b2384dfe9a75f5596a92028b405fc5f8cef31299"
+    },
+    {
+      "id": "actions/customer-swap",
+      "category": "actions",
+      "name": "customer-swap",
+      "png": "masters/actions/customer-swap.png",
+      "webp": "webp/actions/customer-swap.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "6726b801798cdb28c4626bcb8acf30e395b7a2a08849fc4dffd382283a032574"
+    },
+    {
+      "id": "actions/number-redraw",
+      "category": "actions",
+      "name": "number-redraw",
+      "png": "masters/actions/number-redraw.png",
+      "webp": "webp/actions/number-redraw.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "9636146f98ce436ce7390fc7f230e83d00e5c870fcf13d40708d18fb6490a50b"
+    },
+    {
+      "id": "actions/customer-redraw",
+      "category": "actions",
+      "name": "customer-redraw",
+      "png": "masters/actions/customer-redraw.png",
+      "webp": "webp/actions/customer-redraw.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "6e3ebd43de2f500f6dbc6e6e3bf03879928b108743c372f08e0737ebb919d761"
+    },
+    {
+      "id": "actions/expired-ingredients",
+      "category": "actions",
+      "name": "expired-ingredients",
+      "png": "masters/actions/expired-ingredients.png",
+      "webp": "webp/actions/expired-ingredients.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "7ef06247c2816f39712c576b2b28144559d0dc3b256fc8068f4acbfd20525b1e"
+    },
+    {
+      "id": "actions/temporary-pizzeria-closure",
+      "category": "actions",
+      "name": "temporary-pizzeria-closure",
+      "png": "masters/actions/temporary-pizzeria-closure.png",
+      "webp": "webp/actions/temporary-pizzeria-closure.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "13fa4a983ccc1cef4432b610815d06fd0af2e130c26f0902448fcd023b9053ca"
+    },
+    {
+      "id": "actions/extra-satisfied-customer",
+      "category": "actions",
+      "name": "extra-satisfied-customer",
+      "png": "masters/actions/extra-satisfied-customer.png",
+      "webp": "webp/actions/extra-satisfied-customer.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "778355474f9395582f11cc50dfd1d12dc9b58616a93fb7b37be8457a7bb7da3f"
+    },
+    {
+      "id": "ui/wooden-player-panel",
+      "category": "ui",
+      "name": "wooden-player-panel",
+      "png": "masters/ui/wooden-player-panel.png",
+      "webp": "webp/ui/wooden-player-panel.webp",
+      "width": 1536,
+      "height": 512,
+      "alpha": true,
+      "sha256": "fba9a1973a58d17aec3fb48cfbfdccb59000f3555d157ed22b076521018d3d89"
+    },
+    {
+      "id": "ui/oval-green-table",
+      "category": "ui",
+      "name": "oval-green-table",
+      "png": "masters/ui/oval-green-table.png",
+      "webp": "webp/ui/oval-green-table.webp",
+      "width": 1536,
+      "height": 864,
+      "alpha": true,
+      "sha256": "3b2ff4ff781a788da085351c6e3246488ea1afb3ebace49a217f342f17df79d5"
+    },
+    {
+      "id": "ui/cream-order-card",
+      "category": "ui",
+      "name": "cream-order-card",
+      "png": "masters/ui/cream-order-card.png",
+      "webp": "webp/ui/cream-order-card.webp",
+      "width": 768,
+      "height": 1152,
+      "alpha": true,
+      "sha256": "6868ae8c281fcee251a0f31173a7153499fdd428fb3cfd92c72f7188a7c99a9b"
+    },
+    {
+      "id": "ui/action-card-frame",
+      "category": "ui",
+      "name": "action-card-frame",
+      "png": "masters/ui/action-card-frame.png",
+      "webp": "webp/ui/action-card-frame.webp",
+      "width": 768,
+      "height": 1152,
+      "alpha": true,
+      "sha256": "58909a46027bcbde2e43fdfae5c11a8c16d8a482e76b9c48676670ce8868e6f0"
+    },
+    {
+      "id": "ui/card-back",
+      "category": "ui",
+      "name": "card-back",
+      "png": "masters/ui/card-back.png",
+      "webp": "webp/ui/card-back.webp",
+      "width": 768,
+      "height": 1152,
+      "alpha": true,
+      "sha256": "9110337238985c6331c6cbcf98bf9dfffc47b6c52b976385d5eeddde2055ae91"
+    },
+    {
+      "id": "ui/button-green",
+      "category": "ui",
+      "name": "button-green",
+      "png": "masters/ui/button-green.png",
+      "webp": "webp/ui/button-green.webp",
+      "width": 1536,
+      "height": 512,
+      "alpha": true,
+      "sha256": "2ef3a1c93bb86c3f13d2bd1bc8255a125b5f5bbb5f779e15869a2c54f2a7dfed"
+    },
+    {
+      "id": "ui/button-gold",
+      "category": "ui",
+      "name": "button-gold",
+      "png": "masters/ui/button-gold.png",
+      "webp": "webp/ui/button-gold.webp",
+      "width": 1536,
+      "height": 512,
+      "alpha": true,
+      "sha256": "dbfe6e10c87106ab6f8e8a64ab1177f66340fa1c749afc21a744f261f1074284"
+    },
+    {
+      "id": "ui/button-red",
+      "category": "ui",
+      "name": "button-red",
+      "png": "masters/ui/button-red.png",
+      "webp": "webp/ui/button-red.webp",
+      "width": 1536,
+      "height": 512,
+      "alpha": true,
+      "sha256": "b76c3aaddb89b5f164a8f6de31fe4bc93880697a9aa5b7a76d926f33cc06993b"
+    },
+    {
+      "id": "ui/active-player-border",
+      "category": "ui",
+      "name": "active-player-border",
+      "png": "masters/ui/active-player-border.png",
+      "webp": "webp/ui/active-player-border.webp",
+      "width": 1536,
+      "height": 512,
+      "alpha": true,
+      "sha256": "07b397ed4c14b1793a42ac08898307e5d29e2cf8df71c765bcd945959804cfff"
+    },
+    {
+      "id": "ui/dice-blank",
+      "category": "ui",
+      "name": "dice-blank",
+      "png": "masters/ui/dice-blank.png",
+      "webp": "webp/ui/dice-blank.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "ad3d69fcc7fb547bc5a023f84be2f464b1e8230bad1c7197090b3d8e081d2ff6"
+    },
+    {
+      "id": "ui/gold-coins",
+      "category": "ui",
+      "name": "gold-coins",
+      "png": "masters/ui/gold-coins.png",
+      "webp": "webp/ui/gold-coins.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "e53cb75502f1ad767aa66962d6b34b5d67ba45a3f4e29bbd8dce3cca570f3103"
+    },
+    {
+      "id": "ui/supplier-shop",
+      "category": "ui",
+      "name": "supplier-shop",
+      "png": "masters/ui/supplier-shop.png",
+      "webp": "webp/ui/supplier-shop.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "32d5cf6cc0a167bd1530b09b50ec6fad8a739a481f04af606375304c4c2c15a0"
+    },
+    {
+      "id": "ui/logo-emblem",
+      "category": "ui",
+      "name": "logo-emblem",
+      "png": "masters/ui/logo-emblem.png",
+      "webp": "webp/ui/logo-emblem.webp",
+      "width": 1536,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "cc15296f06ba89fec8fc7def1b19b5494dfd33d5550020485745084c2b25b8ac"
+    },
+    {
+      "id": "backgrounds/italian-restaurant",
+      "category": "backgrounds",
+      "name": "italian-restaurant",
+      "png": "masters/backgrounds/italian-restaurant.png",
+      "webp": "webp/backgrounds/italian-restaurant.webp",
+      "width": 2048,
+      "height": 1152,
+      "alpha": false,
+      "sha256": "df9ff6c0f1179e28cc3b575782c2c7cfe9f10c22d2c1cdf7f4c5a5ebea90a687"
+    },
+    {
+      "id": "topping-pieces/onion",
+      "category": "topping-pieces",
+      "name": "onion",
+      "png": "masters/topping-pieces/onion.png",
+      "webp": "webp/topping-pieces/onion.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "16b48e99eb19d9207f6236366bba10082741b3bead7743d22ab9b626c0765e43"
+    },
+    {
+      "id": "topping-pieces/mushrooms",
+      "category": "topping-pieces",
+      "name": "mushrooms",
+      "png": "masters/topping-pieces/mushrooms.png",
+      "webp": "webp/topping-pieces/mushrooms.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "f69120681411778bba22dff0451175e282db82fb2efca9daf4e61ac58e2a33aa"
+    },
+    {
+      "id": "topping-pieces/black-olives",
+      "category": "topping-pieces",
+      "name": "black-olives",
+      "png": "masters/topping-pieces/black-olives.png",
+      "webp": "webp/topping-pieces/black-olives.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "f4b297ee5b90b31353e3d19ede4ef34c0a93ad3b51f14f5bd44a14422da27aa4"
+    },
+    {
+      "id": "topping-pieces/feta-cheese",
+      "category": "topping-pieces",
+      "name": "feta-cheese",
+      "png": "masters/topping-pieces/feta-cheese.png",
+      "webp": "webp/topping-pieces/feta-cheese.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "e3eeea2bfd2d541b68a84ce6455f53c0117d4fe3ee9d5a998cd155202b7b1416"
+    },
+    {
+      "id": "topping-pieces/hot-pepper",
+      "category": "topping-pieces",
+      "name": "hot-pepper",
+      "png": "masters/topping-pieces/hot-pepper.png",
+      "webp": "webp/topping-pieces/hot-pepper.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "90809454b996a577037c9bae4feabc62c0ff98537086915ece07e41d810ec613"
+    },
+    {
+      "id": "topping-pieces/pineapple",
+      "category": "topping-pieces",
+      "name": "pineapple",
+      "png": "masters/topping-pieces/pineapple.png",
+      "webp": "webp/topping-pieces/pineapple.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "d67a22f0af4ff05c56b6193e1d36c5dd0bd1a54f2061bf81e1687101402d693a"
+    },
+    {
+      "id": "topping-pieces/tuna",
+      "category": "topping-pieces",
+      "name": "tuna",
+      "png": "masters/topping-pieces/tuna.png",
+      "webp": "webp/topping-pieces/tuna.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "909b4ab843a3f2dc91d3f616218f61a07703b4f77e57e88af8dd1880249cce16"
+    },
+    {
+      "id": "topping-pieces/artichoke",
+      "category": "topping-pieces",
+      "name": "artichoke",
+      "png": "masters/topping-pieces/artichoke.png",
+      "webp": "webp/topping-pieces/artichoke.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "fc3351edce6309a44972f55d63d59e3b9eb0d7bbbd161630fa5cc481255aee7c"
+    },
+    {
+      "id": "topping-pieces/sweet-potato",
+      "category": "topping-pieces",
+      "name": "sweet-potato",
+      "png": "masters/topping-pieces/sweet-potato.png",
+      "webp": "webp/topping-pieces/sweet-potato.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": true,
+      "sha256": "1e332e3485a9cd3d67ab97c5186f607a3b8f5635548777510fe2f6c2f9013bc8"
+    },
+    {
+      "id": "pizza-layers/wooden-serving-board",
+      "category": "pizza-layers",
+      "name": "wooden-serving-board",
+      "png": "masters/pizza-layers/wooden-serving-board.png",
+      "webp": "webp/pizza-layers/wooden-serving-board.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "e02d66e738a5e61619f76f8b1fc0b638f18c7675ee6bf73a01387301680bdb38",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 0
+    },
+    {
+      "id": "pizza-layers/raw-dough",
+      "category": "pizza-layers",
+      "name": "raw-dough",
+      "png": "masters/pizza-layers/raw-dough.png",
+      "webp": "webp/pizza-layers/raw-dough.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "d5593540ae471cbe8f021f46f0a3397cceee483633c17e526dad53f785d91964",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 1
+    },
+    {
+      "id": "pizza-layers/baked-crust",
+      "category": "pizza-layers",
+      "name": "baked-crust",
+      "png": "masters/pizza-layers/baked-crust.png",
+      "webp": "webp/pizza-layers/baked-crust.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "8ca1d4439bbda54a1342647be40208ca7c153e3843d8eda7f352a0b1499a3c1e",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 2
+    },
+    {
+      "id": "pizza-layers/tomato-sauce",
+      "category": "pizza-layers",
+      "name": "tomato-sauce",
+      "png": "masters/pizza-layers/tomato-sauce.png",
+      "webp": "webp/pizza-layers/tomato-sauce.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "5513d5224f9beebdbd37dfd9852a1c93070dd4cbb751caa31a24b947bbc79985",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 3
+    },
+    {
+      "id": "pizza-layers/melted-cheese",
+      "category": "pizza-layers",
+      "name": "melted-cheese",
+      "png": "masters/pizza-layers/melted-cheese.png",
+      "webp": "webp/pizza-layers/melted-cheese.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "b43bbd85b3b654fcaf4bf2bbe7d244ee85b1fae60eaf8a705ff06e6e0b4f96fc",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 4
+    },
+    {
+      "id": "pizza-layers/topping-onion",
+      "category": "pizza-layers",
+      "name": "topping-onion",
+      "png": "masters/pizza-layers/topping-onion.png",
+      "webp": "webp/pizza-layers/topping-onion.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "51c0d76736ac25d99e449c1616cc0e9b393ae759eae50aac8ff4afbee99c805c",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 5,
+      "ingredientId": "onion"
+    },
+    {
+      "id": "pizza-layers/topping-mushrooms",
+      "category": "pizza-layers",
+      "name": "topping-mushrooms",
+      "png": "masters/pizza-layers/topping-mushrooms.png",
+      "webp": "webp/pizza-layers/topping-mushrooms.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "8cc57cdf44c23ce96504407056acf46912e66334a7c803156a50dadd7a506bec",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 6,
+      "ingredientId": "mushroom"
+    },
+    {
+      "id": "pizza-layers/topping-black-olives",
+      "category": "pizza-layers",
+      "name": "topping-black-olives",
+      "png": "masters/pizza-layers/topping-black-olives.png",
+      "webp": "webp/pizza-layers/topping-black-olives.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "949b60333c40e1feacd225ec424b9fcec7ae4f138efd7809090875c8a8425320",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 7,
+      "ingredientId": "olive"
+    },
+    {
+      "id": "pizza-layers/topping-feta-cheese",
+      "category": "pizza-layers",
+      "name": "topping-feta-cheese",
+      "png": "masters/pizza-layers/topping-feta-cheese.png",
+      "webp": "webp/pizza-layers/topping-feta-cheese.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "691daa4061e7fea7b98f9b919ce5548838c6e459163ef06894af890d6c34c2b9",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 8,
+      "ingredientId": "feta"
+    },
+    {
+      "id": "pizza-layers/topping-hot-pepper",
+      "category": "pizza-layers",
+      "name": "topping-hot-pepper",
+      "png": "masters/pizza-layers/topping-hot-pepper.png",
+      "webp": "webp/pizza-layers/topping-hot-pepper.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "1f7da7a22b374d0270524bab79a05c2f9e3257914a0988610c9a1a3e7e14a553",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 9,
+      "ingredientId": "chili"
+    },
+    {
+      "id": "pizza-layers/topping-pineapple",
+      "category": "pizza-layers",
+      "name": "topping-pineapple",
+      "png": "masters/pizza-layers/topping-pineapple.png",
+      "webp": "webp/pizza-layers/topping-pineapple.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "efd4b24a3e5c9406200320e5db735436875ad19e81f4b1a5f4da30a824c49aad",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 10,
+      "ingredientId": "pineapple"
+    },
+    {
+      "id": "pizza-layers/topping-tuna",
+      "category": "pizza-layers",
+      "name": "topping-tuna",
+      "png": "masters/pizza-layers/topping-tuna.png",
+      "webp": "webp/pizza-layers/topping-tuna.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "4b34f42aa5b166c7754bc9f0476cc1f5f4f6991b2fbda58d456a810061b4766d",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 11,
+      "ingredientId": "tuna"
+    },
+    {
+      "id": "pizza-layers/topping-artichoke",
+      "category": "pizza-layers",
+      "name": "topping-artichoke",
+      "png": "masters/pizza-layers/topping-artichoke.png",
+      "webp": "webp/pizza-layers/topping-artichoke.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "950238fb0db9f4254bbf39f3b713932c56101e0201f63a42e0535673a811ef71",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 12,
+      "ingredientId": "artichoke"
+    },
+    {
+      "id": "pizza-layers/topping-sweet-potato",
+      "category": "pizza-layers",
+      "name": "topping-sweet-potato",
+      "png": "masters/pizza-layers/topping-sweet-potato.png",
+      "webp": "webp/pizza-layers/topping-sweet-potato.webp",
+      "width": 1536,
+      "height": 1128,
+      "alpha": true,
+      "sha256": "9f94a051a3db3564f879db37526902488eec799dd78014cd9a5fa096b8ec03fe",
+      "registration": {
+        "width": 1536,
+        "height": 1128,
+        "center": [
+          768,
+          564
+        ],
+        "light": "upper-left",
+        "projection": "orthographic, 40-degree elevation"
+      },
+      "zIndex": 13,
+      "ingredientId": "sweetpotato"
+    },
+    {
+      "id": "backgrounds/table-wide",
+      "category": "backgrounds",
+      "name": "table-wide",
+      "png": "masters/backgrounds/table-wide.png",
+      "webp": "webp/backgrounds/table-wide.webp",
+      "width": 2000,
+      "height": 900,
+      "alpha": false,
+      "sha256": "d1f35164dd74c85b89f5a31b4a02035e011c0a8940d98a8ac80e08d985473385"
+    },
+    {
+      "id": "backgrounds/table-standard",
+      "category": "backgrounds",
+      "name": "table-standard",
+      "png": "masters/backgrounds/table-standard.png",
+      "webp": "webp/backgrounds/table-standard.webp",
+      "width": 1800,
+      "height": 1125,
+      "alpha": false,
+      "sha256": "3da7a82641864403fcbf3e772fb219fb4e4c9ca95153e24f58ba2b7ca4e8774b"
+    },
+    {
+      "id": "backgrounds/table-tall",
+      "category": "backgrounds",
+      "name": "table-tall",
+      "png": "masters/backgrounds/table-tall.png",
+      "webp": "webp/backgrounds/table-tall.webp",
+      "width": 1600,
+      "height": 1280,
+      "alpha": false,
+      "sha256": "ea9ce5505ec71cf00a7052570ff959c4b79c9c5f7dd271910d8c8c9697806bfa"
+    }
+  ]
+}

@@ -22,7 +22,8 @@
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
     "simulate": "tsx tests/simulation/run.ts",
-    "assets": "node assets/build.mjs"
+    "assets": "node assets/build.mjs",
+    "assets:premium": "node assets/dough-district/build.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

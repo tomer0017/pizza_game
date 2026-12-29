@@ -1,0 +1,111 @@
+{
+  "assets": 99,
+  "missing": [],
+  "transparentEdges": [],
+  "pizzaDimensions": {
+    "width": 1536,
+    "height": 1128,
+    "center": [
+      768,
+      564
+    ],
+    "light": "upper-left",
+    "projection": "orthographic, 40-degree elevation"
+  },
+  "composites": [
+    {
+      "file": "previews/pizza-composite-0.png",
+      "layers": [
+        "wooden-serving-board",
+        "raw-dough",
+        "tomato-sauce",
+        "melted-cheese"
+      ]
+    },
+    {
+      "file": "previews/pizza-composite-1.png",
+      "layers": [
+        "wooden-serving-board",
+        "raw-dough",
+        "tomato-sauce",
+        "melted-cheese",
+        "onion"
+      ]
+    },
+    {
+      "file": "previews/pizza-composite-2.png",
+      "layers": [
+        "wooden-serving-board",
+        "raw-dough",
+        "tomato-sauce",
+        "melted-cheese",
+        "mushrooms",
+        "black-olives",
+        "feta-cheese"
+      ]
+    },
+    {
+      "file": "previews/pizza-composite-3.png",
+      "layers": [
+        "wooden-serving-board",
+        "raw-dough",
+        "tomato-sauce",
+        "melted-cheese",
+        "pineapple",
+        "tuna",
+        "artichoke"
+      ]
+    },
+    {
+      "file": "previews/pizza-composite-4.png",
+      "layers": [
+        "wooden-serving-board",
+        "raw-dough",
+        "tomato-sauce",
+        "melted-cheese",
+        "sweet-potato",
+        "hot-pepper"
+      ]
+    },
+    {
+      "file": "previews/pizza-composite-5.png",
+      "layers": [
+        "wooden-serving-board",
+        "raw-dough",
+        "tomato-sauce",
+        "melted-cheese",
+        "onion",
+        "mushrooms",
+        "black-olives",
+        "feta-cheese",
+        "hot-pepper",
+        "pineapple",
+        "tuna",
+        "artichoke",
+        "sweet-potato"
+      ]
+    }
+  ],
+  "integrity": {
+    "hashesVerified": 99,
+    "webpFilesDecoded": 99,
+    "toppingOverlaysContained": 9,
+    "combinationBoundsVerified": 512
+  },
+  "visualReview": {
+    "individualAssetsReviewed": 99,
+    "recipeCompositesReviewed": 7,
+    "applicationViews": [
+      "home",
+      "avatars",
+      "desktop",
+      "phone"
+    ]
+  },
+  "validation": {
+    "typecheck": "passed",
+    "lint": "passed",
+    "unitTestsPassed": 157,
+    "browserTestsPassed": 3
+  }
+}

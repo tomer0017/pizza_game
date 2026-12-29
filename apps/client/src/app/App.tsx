@@ -11,6 +11,7 @@ import { enterFullscreen, isPortrait, turnPossible, turnSideways, useViewport } 
 import { Icon } from '../ui/Icon.tsx';
 import { Button, Face, Modal } from '../ui/kit.tsx';
 import { Toasts } from '../ui/Toasts.tsx';
+import { Logo } from '../ui/Logo.tsx';
 import { Table } from '../game/Table.tsx';
 import { useTable } from '../game/store.ts';
 import { Home } from '../screens/Home.tsx';
@@ -92,7 +93,7 @@ function Rotate() {
   };
   return (
     <main className="rotate">
-      <img className="rotate-logo" src={art.logo} alt="Dough District" draggable={false} />
+      <Logo className="rotate-logo" />
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <g className="rotate-phone">
           <rect x="38" y="14" width="44" height="84" rx="8" fill="#12361f" stroke="#fff1d6" strokeWidth="4" />
@@ -119,7 +120,7 @@ function Widen() {
   const t = useWords();
   return (
     <main className="rotate">
-      <img className="rotate-logo" src={art.logo} alt="Dough District" draggable={false} />
+      <Logo className="rotate-logo" />
       <h1>{t.rotate.widen}</h1>
       <p>{t.rotate.text}</p>
     </main>

@@ -200,6 +200,27 @@ main:focus-visible {
   background: none;
   text-shadow: none;
 }
+.btn-green:not(.btn-icon),
+.btn-orange:not(.btn-icon),
+.btn-red:not(.btn-icon) {
+  background-color: transparent;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  border-radius: 99px;
+  box-shadow: 0 calc(5 * var(--m)) calc(10 * var(--m)) var(--shadow);
+}
+.btn-green:not(.btn-icon) {
+  background-image: url('../assets/ui/button-green-skin.webp');
+}
+.btn-orange:not(.btn-icon) {
+  background-image: url('../assets/ui/button-gold-skin.webp');
+  color: #39220d;
+  text-shadow: none;
+}
+.btn-red:not(.btn-icon) {
+  background-image: url('../assets/ui/button-red-skin.webp');
+}
 .btn-icon {
   padding: calc(6 * var(--m));
 }

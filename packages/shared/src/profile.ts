@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const AVATARS = ['marco', 'sofia', 'luca', 'elena', 'gina', 'dario', 'rosa', 'beppe'] as const;
+export const AVATARS = ['marco', 'sofia', 'luca', 'elena', 'gina', 'dario', 'rosa', 'beppe', 'nina', 'amir', 'isabella', 'enzo'] as const;
 export type AvatarId = (typeof AVATARS)[number];
 
 /** Who the computer players are. The avatar and the name belong together. */
@@ -13,6 +13,10 @@ export const BOT_NAMES: Record<AvatarId, { he: string; en: string }> = {
   dario: { he: 'דריו', en: 'Dario' },
   rosa: { he: 'רוזה', en: 'Rosa' },
   beppe: { he: 'בפה', en: 'Beppe' },
+  nina: { he: 'נינה', en: 'Nina' },
+  amir: { he: 'אמיר', en: 'Amir' },
+  isabella: { he: 'איזבלה', en: 'Isabella' },
+  enzo: { he: 'אנזו', en: 'Enzo' },
 };
 
 /** Letters of any language, digits, spaces and a little punctuation. No control or direction characters. */

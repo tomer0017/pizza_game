@@ -65,7 +65,7 @@
   justify-content: center;
   gap: calc(12 * var(--m));
 }
-.home-main h1 img {
+.home-main h1 svg {
   height: calc(140 * var(--m));
   filter: drop-shadow(0 calc(5 * var(--m)) calc(9 * var(--m)) rgb(20 10 2 / 0.55));
 }

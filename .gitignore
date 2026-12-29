@@ -18,3 +18,9 @@ assets/blender/out/
 assets/audio/out/
 *.blend1
 __pycache__/
+# Art-pack delivery masters are packaged locally; optimized game assets and recipes are versioned.
+assets/dough-district/source/
+assets/dough-district/masters/
+assets/dough-district/webp/
+assets/dough-district/previews/
+assets/dough-district/*.zip
