@@ -2,7 +2,7 @@ import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useWords } from '../i18n/index.ts';
 import { art } from '../lib/art.ts';
-import { closeSheet, useNav, type Sheet } from '../lib/nav.ts';
+import { closeSheet, go, useNav, type Sheet } from '../lib/nav.ts';
 import { useNet } from '../lib/net.ts';
 import { usePrefs, useReducedMotion } from '../lib/prefs.ts';
 import { acceptInvite, declineInvite, useRooms } from '../lib/rooms.ts';
@@ -30,6 +30,12 @@ export function App() {
   const room = useRooms((s) => s.room);
   const hasGame = useTable((s) => s.view !== null);
   const phase = useSession((s) => s.phase);
+  const known = useSession((s) => s.me !== null);
+  // The address of the table, opened by somebody who sits at none: nothing would ever arrive.
+  const lost = screen === 'room' && phase === 'ready' && (!known || room === null);
+  useEffect(() => {
+    if (lost) go('home', { replace: true });
+  }, [lost]);
 
   useEffect(() => {
     document.documentElement.lang = locale;

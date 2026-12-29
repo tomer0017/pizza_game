@@ -244,3 +244,24 @@ test('two taps ask for another game once', async ({ enter }) => {
   await expect(a.page.locator('.toast.bad')).toHaveCount(0);
   await expect(b.page.locator('.toast.bad')).toHaveCount(0);
 });
+
+test('the address of a table without a game leads home instead of waiting for ever', async ({ enter }) => {
+  // Somebody new opens an address that was copied, or left over from another browser.
+  const p = await enter('כתובת ישנה', { path: '/table' });
+  await expect(p.button('שחק עכשיו')).toBeVisible();
+  await expect.poll(() => path(p)).toBe('/');
+  // A player who is known, but sits at no table.
+  await p.page.evaluate(() => fetch('/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Guest', avatar: 'marco', locale: 'he' }) }));
+  await p.page.goto('/table');
+  await expect(p.button('שחק עכשיו')).toBeVisible();
+  await expect.poll(() => path(p)).toBe('/');
+  expect(await p.me()).not.toBeNull();
+  // The same address reached with the buttons of the browser, while the page stays open.
+  await p.page.evaluate(() => {
+    history.pushState({}, '', '/table');
+    history.pushState({}, '', '/');
+    history.back();
+  });
+  await expect.poll(() => path(p)).toBe('/');
+  await expect(p.button('שחק עכשיו')).toBeVisible();
+});
