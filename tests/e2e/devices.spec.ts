@@ -187,6 +187,35 @@ test.describe('every window fits', () => {
       expect(found).toEqual({});
     });
 
+    test(`the opening numbers (${locale})`, async ({ enter }) => {
+      const p = await enter('בודק', { prefs: { locale, ...solo(5, 'expanded') } });
+      const found: Record<string, unknown> = {};
+      const look = async (name: string) => {
+        await settled(p, '.modal-back');
+        const problems = await onEvery(p, PHONES, async () => [...(await audit(p.page)), ...(await hidden(p))]);
+        if (Object.keys(problems).length) found[name] = problems;
+      };
+      const tap = (place: string) => p.page.locator(`${place}:not(:disabled)`).first().click();
+      const inHand = (n: number) => expect(p.page.locator('.setup-hand .token')).toHaveCount(n);
+      await p.page.locator('.home-main .big').click();
+      await expect(p.page.locator('.setup-open.live')).toBeVisible({ timeout: 40_000 });
+      await look('one face-up number');
+      await tap('.setup-open button');
+      await inHand(1);
+      await look('its place');
+      await tap('.setup-supplier');
+      await look('two face-down numbers');
+      await tap('.setup-pile button');
+      await inHand(1);
+      await tap('.setup-pile button');
+      await inHand(2);
+      await look('their places');
+      await tap('.setup-supplier');
+      await expect(p.page.locator('.setup-supplier.live')).toHaveCount(3);
+      await look('the gift');
+      expect(found).toEqual({});
+    });
+
     test(`the bank (${locale})`, async ({ enter }) => {
       const { p, found, look } = await sitDown(enter);
       for (const full of [0, 4, 5, 6, 8, 12]) {

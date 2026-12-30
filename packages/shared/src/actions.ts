@@ -13,6 +13,9 @@ const target = z.enum(['personal', 'central']);
 
 /** Checks the shape of a request. Whether it is allowed is for the engine to decide. */
 export const gameAction = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('take-number'), slot: slot.nullable() }),
+  z.strictObject({ type: z.literal('place-number'), number: z.int().min(2).max(12), ingredient }),
+  z.strictObject({ type: z.literal('take-gift'), ingredient }),
   z.strictObject({ type: z.literal('roll') }),
   z.strictObject({ type: z.literal('seven'), take: z.union([z.literal('coins'), ingredient]) }),
   z.strictObject({ type: z.literal('buy-supplier'), ingredient, slot }),

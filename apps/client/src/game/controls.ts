@@ -23,7 +23,7 @@ export function primaryOf(view: GameView): Primary {
   const { legal, draft } = view;
   if (!legal.yourTurn) return { kind: 'wait' };
   if (legal.roll) return { kind: 'roll' };
-  if (legal.seven || legal.choose) return { kind: 'choose' };
+  if (legal.setup || legal.seven || legal.choose) return { kind: 'choose' };
   if (draft) {
     if (legal.serve) return { kind: 'serve' };
     const next = legal.add[0];

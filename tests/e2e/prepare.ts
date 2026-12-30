@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { BOT_SETTINGS, type ActionKind, type Ruleset } from '@dough/game-config';
-import { activePlayer, applyAction, createGame, decide, newMemory, viewFor, type GameState, type GameView } from '@dough/game-engine';
+import { activePlayer, applyAction, createGame, dealOut, decide, newMemory, viewFor, type GameState, type GameView } from '@dough/game-engine';
 import type { Room, Rooms } from '../../apps/server/src/rooms/rooms.ts';
 import { GameSession, type Surroundings } from '../../apps/server/src/rooms/game.ts';
 
@@ -47,7 +47,7 @@ export interface Wish {
 }
 
 /** Exchanges the hand of a player for certain cards from the deck. */
-function deal(state: GameState, rules: Ruleset, userId: string, kinds: ActionKind[]): GameState {
+function handOf(state: GameState, rules: Ruleset, userId: string, kinds: ActionKind[]): GameState {
   if (!kinds.length) return state;
   const next = structuredClone(state);
   const me = next.players.find((p) => p.id === userId)!;
@@ -72,11 +72,31 @@ function overfill(state: GameState, rules: Ruleset, kinds: number): GameState {
   return next;
 }
 
+/** The people at the table go on with this state of the game. */
+function putOnTable(rooms: Rooms, room: Room, state: GameState): void {
+  const inside = rooms as unknown as Inside;
+  const { rules, settings } = room.game!;
+  room.game!.stop();
+  const around = inside.surroundings(room);
+  const turnLeft = settings.turnSeconds ? (settings.turnSeconds * 1000) / around.speed : null;
+  room.game = GameSession.resume({ id: randomUUID(), rules, settings, state, runtime: { turnLeft, answered: [], memories: {} } }, around);
+  room.gameId = room.game.id;
+  room.seats = state.players.map((p) => room.seats.find((s) => s.id === p.id)!);
+  inside.changed(room);
+  inside.saveGame(room, room.game);
+  for (const s of room.seats) if (!s.bot) rooms.connected(s.id);
+}
+
+/** Chooses the opening numbers for everybody, for tests that are not about them. */
+export function deal(rooms: Rooms, code: string): void {
+  const room = rooms.find(code)!;
+  if (room.game!.state.setup) putOnTable(rooms, room, dealOut(room.game!.rules, room.game!.state as GameState).state);
+}
+
 /** Lets computer heads play this room's game up to a certain moment and then hands it to the people at the table. */
 export function prepare(rooms: Rooms, code: string, userId: string, { moment, from = 1, hand = [], coins, full = 0 }: Wish): GameState {
   const room = rooms.find(code)!;
-  const inside = rooms as unknown as Inside;
-  const { rules, settings, id } = room.game!;
+  const { rules, id } = room.game!;
   const setup = room.seats.map(({ id, name, avatar, bot }) => ({ id, name, avatar, bot }));
   for (let attempt = 0; attempt < 400; attempt++) {
     let { state } = createGame(rules, setup, `${moment}-${attempt}`);
@@ -84,7 +104,7 @@ export function prepare(rooms: Rooms, code: string, userId: string, { moment, fr
     let found = false;
     for (let i = 0; i < 6000 && state.status === 'playing'; i++) {
       if (state.turn.number >= from && MOMENTS[moment](viewFor(rules, state, userId, { showScores: true }))) {
-        const dealt = deal(state, rules, userId, hand);
+        const dealt = handOf(state, rules, userId, hand);
         const { cards } = viewFor(rules, dealt, userId, { showScores: true }).legal;
         found = !hand.length || Object.values(cards).every((c) => !c.blocked);
         if (found) {
@@ -104,15 +124,7 @@ export function prepare(rooms: Rooms, code: string, userId: string, { moment, fr
       state.players.find((p) => p.id === userId)!.coins = coins;
     }
     if (full) state = overfill(state, rules, full);
-    room.game!.stop();
-    const around = inside.surroundings(room);
-    const turnLeft = settings.turnSeconds ? (settings.turnSeconds * 1000) / around.speed : null;
-    room.game = GameSession.resume({ id: randomUUID(), rules, settings, state, runtime: { turnLeft, answered: [], memories: {} } }, around);
-    room.gameId = room.game.id;
-    room.seats = state.players.map((p) => room.seats.find((s) => s.id === p.id)!);
-    inside.changed(room);
-    inside.saveGame(room, room.game);
-    for (const s of room.seats) if (!s.bot) rooms.connected(s.id);
+    putOnTable(rooms, room, state);
     return state;
   }
   throw new Error(`no game with the moment "${moment}" for ${id}`);

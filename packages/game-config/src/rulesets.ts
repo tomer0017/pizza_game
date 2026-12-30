@@ -10,7 +10,7 @@ import type { Edition, Ruleset } from './types.ts';
  * Raise this whenever a rule or a balance value changes. A game copies its whole ruleset when it starts, so games
  * that are already running keep the rules they started with.
  */
-export const RULES_VERSION = '1.0.0';
+export const RULES_VERSION = '1.1.0';
 
 export const buildRuleset = (edition: Edition): Ruleset => ({
   id: edition,

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { activeOf, othersOf, Player, settings, table, testServer, type TestServer } from './helpers.ts';
+import { activeOf, prepareAll, othersOf, Player, settings, table, testServer, type TestServer } from './helpers.ts';
 
 let server: TestServer;
 beforeAll(async () => {
@@ -175,6 +175,54 @@ describe('the quick game', () => {
     players.forEach((p) => p.close());
     await own.close();
   }, 30_000);
+});
+
+describe('the opening numbers', () => {
+  const have = (p: Player, id: string) => {
+    const { suppliers, stock } = p.view!.players.find((x) => x.id === id)!;
+    return { numbers: Object.values(suppliers).flat().length, gifts: Object.values(stock).reduce((sum, n) => sum + n, 0) };
+  };
+
+  it('are chosen by one after the other, and give everybody one ingredient', async () => {
+    const players = await table(server, 3, {}, false);
+    const me = activeOf(players);
+    const [other] = othersOf(players) as [Player];
+    expect(me.view!.setup).toMatchObject({ step: 'take', hand: [] });
+    expect(me.view!.setup!.open).toHaveLength(6);
+    expect(other.view!.setup).toEqual(me.view!.setup);
+    expect(await other.act({ type: 'take-number', slot: 0 })).toEqual({ ok: false, error: 'not-your-turn' });
+    expect(await me.act({ type: 'roll' })).toEqual({ ok: false, error: 'choose-first' });
+    await prepareAll(players);
+    expect(me.view!.turn).toMatchObject({ number: 1, phase: 'roll', player: me.me.id });
+    for (const p of players) expect(have(me, p.me.id)).toEqual({ numbers: 3, gifts: 1 });
+    players.forEach((p) => p.close());
+  });
+
+  it('are chosen for whoever takes too long, and survive a restart', async () => {
+    let own = await testServer({ GAME_SPEED: '10' });
+    const players = await table(own, 2, { turnSeconds: 40 }, false);
+    const me = activeOf(players);
+    const other = othersOf(players)[0]!;
+    await me.act({ type: 'take-number', slot: 2 });
+    await Promise.all(players.map((p) => p.until(() => p.view!.setup!.hand.length === 1)));
+    const { setup } = me.view!;
+    own = await own.restart({ GAME_SPEED: '10' });
+    for (const p of players) {
+      p.close();
+      p.server = own;
+      p.view = null;
+      await p.connect();
+      await p.until(() => p.view);
+    }
+    expect(other.view!.setup).toEqual(setup);
+    await other.until(() => other.view!.turn.player === other.me.id, 'the choice of the other', 9_000);
+    expect(other.view!.setup).toMatchObject({ step: 'take', hand: [] });
+    expect(have(other, me.me.id)).toEqual({ numbers: 3, gifts: 1 });
+    await other.until(() => other.view!.turn.number === 1, 'the first turn', 9_000);
+    expect(have(other, other.me.id)).toEqual({ numbers: 3, gifts: 1 });
+    players.forEach((p) => p.close());
+    await own.close();
+  }, 40_000);
 });
 
 describe('after a game', () => {

@@ -188,7 +188,7 @@ export class GameSession {
   private commit({ state, events }: Extract<ApplyResult, { ok: true }>): void {
     const trade = this.current.trade;
     this.current = state;
-    if (events.some((e) => e.type === 'turn-started')) this.startTurnClock();
+    if (events.some((e) => e.type === 'turn-started' || e.type === 'setup-turn')) this.startTurnClock();
     if (state.trade?.id !== trade?.id || state.trade?.counters !== trade?.counters) this.startTradeClock();
     if (state.status === 'finished') {
       this.stopClocks();
@@ -324,7 +324,7 @@ export class GameSession {
     if (!actor) return;
     const { phase } = this.current.turn;
     const draft = this.current.draft;
-    const thinks = this.current.trade ? BOT_THINKS.trade : phase === 'roll' ? BOT_THINKS.roll : phase === 'seven' ? BOT_THINKS.seven : draft ? BOT_THINKS.add : BOT_THINKS.other;
+    const thinks = this.current.trade ? BOT_THINKS.trade : phase === 'setup' ? BOT_THINKS.setup : phase === 'roll' ? BOT_THINKS.roll : phase === 'seven' ? BOT_THINKS.seven : draft ? BOT_THINKS.add : BOT_THINKS.other;
     this.stepTimer = this.after((showTimeOf(events) + thinks) / this.around.speed, () => this.step());
   }
 

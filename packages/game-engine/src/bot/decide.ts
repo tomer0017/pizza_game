@@ -1,6 +1,7 @@
 import { BASE_INGREDIENTS, isBase, waysToRoll, type BotSettings, type IngredientId, type Ruleset } from '@dough/game-config';
 import type { CardPicks, GameAction } from '../actions.ts';
 import { amount, cardOf, customerOf, exchangeRate, recipeOf } from '../lookup.ts';
+import { suggestSetup } from '../setup.ts';
 import type { OrderTarget, PlayerId, Stock } from '../state.ts';
 import type { GameView, PlayerPublic } from '../view.ts';
 import { canFinish, gainOfNumber, recipes, threatOf, tradeGain, worthOfNext } from './value.ts';
@@ -35,6 +36,7 @@ export function decide(rules: Ruleset, view: GameView, settings: BotSettings, me
   if (memory.turn !== view.turn.number) Object.assign(memory, { turn: view.turn.number, overlooked: {} });
   const { legal } = view;
   if (legal.trade.answer) return answer(mind);
+  if (legal.setup) return suggestSetup(view.setup!, me.suppliers, random);
   if (legal.roll) return { type: 'roll' };
   if (legal.seven) return { type: 'seven', take: seven(mind) };
   if (legal.choose) return { type: 'choose', keep: keepOffered(mind) };

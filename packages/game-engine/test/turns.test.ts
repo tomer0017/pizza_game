@@ -39,7 +39,6 @@ describe('the start of a game', () => {
         expect(Object.keys(p.suppliers).sort()).toEqual(['cheese', 'dough', 'sauce']);
         const numbers = Object.values(p.suppliers).flat();
         expect(numbers).toHaveLength(3);
-        expect(numbers.map(waysToRoll).sort()).toEqual([3, 4, 5]);
         expect(customerOf(t.rules, p.order!).toppings).toEqual([]);
         expect(p.hand).toEqual([]);
         expect(score(p)).toBe(0);
@@ -98,8 +97,8 @@ describe('the dice', () => {
     t.rig(2, 4).do({ type: 'roll' });
     expect(t.find('dice-rolled')).toMatchObject({ dice: [2, 4], total: 6, player: me.id });
     const [meNow, aNow, bNow] = [me, a, b].map((p) => t.state.players.find((q) => q.id === p.id)!);
-    expect(amount(aNow!.stock, 'sauce')).toBe(t.rules.turn.yieldBase);
-    expect(amount(bNow!.stock, 'mushroom')).toBe(t.rules.turn.yieldTopping);
+    expect(amount(aNow!.stock, 'sauce')).toBe(1);
+    expect(amount(bNow!.stock, 'mushroom')).toBe(1);
     expect(amount(bNow!.stock, 'cheese')).toBe(0);
     expect(Object.values(meNow!.stock).every((n) => n === 0)).toBe(true);
     expect(t.find('suppliers-paid').grants).toHaveLength(2);
@@ -110,7 +109,7 @@ describe('the dice', () => {
     for (const id of ['dough', 'sauce', 'cheese'] as const) t.numbers(t.rival(), id, []);
     t.numbers(t.me, 'dough', [6, 6, 8]).numbers(t.me, 'sauce', []).numbers(t.me, 'cheese', []);
     t.rig(3, 3).do({ type: 'roll' });
-    expect(amount(t.me.stock, 'dough')).toBe(2 * t.rules.turn.yieldBase);
+    expect(amount(t.me.stock, 'dough')).toBe(2);
   });
 
   it('are rolled exactly once, and before anything else', () => {
@@ -126,9 +125,9 @@ describe('the dice', () => {
     const t = new TestTable(3);
     const [me, a, b] = [t.me, t.rival(1), t.rival(2)];
     for (const p of [me, a, b]) for (const id of ['dough', 'sauce', 'cheese'] as const) t.numbers(p, id, id === 'dough' ? [6] : []);
-    t.give(b, { dough: t.rules.ingredients.find((i) => i.id === 'dough')!.supply - 3 });
+    t.give(b, { dough: t.rules.ingredients.find((i) => i.id === 'dough')!.supply - 2 });
     t.rig(1, 5).do({ type: 'roll' });
-    expect(t.find('suppliers-paid')).toMatchObject({ short: ['dough'], grants: [{ player: me.id, amount: 2 }, { player: a.id, amount: 1 }] });
+    expect(t.find('suppliers-paid')).toMatchObject({ short: ['dough'], grants: [{ player: me.id, amount: 1 }, { player: a.id, amount: 1 }] });
     expect(t.state.bank.stock.dough).toBe(0);
   });
 

@@ -79,8 +79,10 @@ export interface TurnRules {
   stealAmount: number;
   stealSupplierTakesNumbers: boolean;
   baseSuppliersProtected: boolean;
-  /** `balanced` deals every player one likely, one average and one less likely number. */
-  startingNumbers: 'balanced' | 'random';
+  /** Face-up numbers to choose from before the game: one for every player and this many more. */
+  openNumbersExtra: number;
+  /** Units of one base ingredient of their choice that everybody starts with. */
+  startingGift: number;
   /** What an absent player gets for a seven when the time is up. */
   sevenDefault: 'coins' | 'ingredient';
   /** A last safety net against a game that never ends: most customers wins after this many rounds. */

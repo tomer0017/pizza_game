@@ -60,7 +60,22 @@ export type Choice =
   | { kind: 'number'; ingredient: IngredientId; current: number; offered: number }
   | { kind: 'customer'; current: string | null; offered: string };
 
-export type Phase = 'roll' | 'seven' | 'main' | 'choice';
+/**
+ * Before the first turn everybody, one after the other, puts a number on each of their base suppliers and takes a gift.
+ * All of it lies open on the table.
+ */
+export interface Setup {
+  /** The face-up numbers. A place whose number was taken stays empty. */
+  open: (number | null)[];
+  /** What the player whose turn it is has taken and not put on a supplier yet. */
+  hand: number[];
+  /** What everybody rolled to find out who begins. Only those who tied for the highest total rolled again. */
+  rolls: Record<PlayerId, [number, number][]>;
+}
+/** `take`: a face-up number or one from the pile. `draw`: only from the pile. */
+export type SetupStep = 'take' | 'draw' | 'place' | 'gift';
+
+export type Phase = 'setup' | 'roll' | 'seven' | 'main' | 'choice';
 
 export interface TurnState {
   /** Index in `players`, which is the order of play. */
@@ -87,6 +102,8 @@ export interface GameState {
   numbers: { deck: number[]; market: number[]; discard: number[] };
   customers: { deck: string[]; discard: string[]; central: string | null };
   actions: { deck: string[]; discard: string[] };
+  /** Null once the game itself has begun. Games saved by an earlier version do not have it. */
+  setup?: Setup | null;
   draft: Draft | null;
   trade: Trade | null;
   choice: Choice | null;

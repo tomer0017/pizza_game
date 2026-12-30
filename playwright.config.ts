@@ -25,7 +25,7 @@ export default defineConfig({
   webServer: { command: 'node tests/e2e/server.ts', url: `http://127.0.0.1:${process.env.E2E_PORT ?? 3499}`, stdout: 'pipe', timeout: 60_000, gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 } },
   projects: [
     { name: 'android', testIgnore: /keyboard/, use: { browserName: 'chromium', contextOptions: { ...everywhere, ...sideways('Pixel 7') } } },
-    { name: 'iphone', testMatch: /(solo|devices|taps)\.spec/, use: { browserName: 'webkit', contextOptions: { ...everywhere, ...sideways('iPhone 15') } } },
+    { name: 'iphone', testMatch: /(solo|devices|taps|setup)\.spec/, use: { browserName: 'webkit', contextOptions: { ...everywhere, ...sideways('iPhone 15') } } },
     { name: 'desktop', testMatch: /keyboard\.spec/, use: { browserName: 'chromium', contextOptions: { ...everywhere, viewport: { width: 1440, height: 900 } } } },
   ],
 });

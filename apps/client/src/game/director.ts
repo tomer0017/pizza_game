@@ -89,7 +89,7 @@ async function opening(mine: number, view: GameView): Promise<void> {
     play('card');
   }
   set({ intro: false, spot: null });
-  if (view.turn.player === view.you) announceTurn();
+  if (view.turn.player === view.you && !view.setup) announceTurn();
 }
 
 export function reset(): void {
@@ -237,6 +237,31 @@ const dim = (ms: number): void => void (litTimer = setTimeout(() => set({ lit: n
 
 const show: { [T in GameEvent['type']]: (e: Extract<GameEvent, { type: T }>, s: Stage) => Promise<void> | void } = {
   'game-started': () => {},
+  'setup-turn': async (e, s) => {
+    set((t) => ({ panel: staysOpen(t.panel, isMe(e.player)) }));
+    s.commit();
+    say(turnOf(e.player));
+    if (isMe(e.player)) play('turn');
+    await s.pause(240);
+  },
+  'number-taken': async (e, s) => {
+    s.commit();
+    say(words().said.numberTaken(who(e.player), e.number));
+    play('card');
+    await s.pause(360);
+  },
+  'number-placed': async (e, s) => {
+    say(words().said.number(who(e.player), nameOfIngredient(e.ingredient), e.number));
+    await fly({ from: 'setup/hand', to: `setup/${e.ingredient}`, node: make.number(e.number), size: 46 * unit(), shrink: 0.8, ms: 340 / s.fast });
+    s.commit();
+    play('pop');
+  },
+  'gift-taken': async (e, s) => {
+    say(words().said.took(who(e.player), nameOfIngredient(e.ingredient)));
+    await flyIngredient(e.ingredient, `setup/${e.ingredient}`, `${e.player}/seat`, { ms: 520 / s.fast });
+    s.commit();
+    play('good');
+  },
   'turn-started': async (e, s) => {
     set((t) => ({ panel: staysOpen(t.panel, isMe(e.player)) }));
     s.commit();

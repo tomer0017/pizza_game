@@ -8,6 +8,14 @@ export function showTime(event: GameEvent): number {
   switch (event.type) {
     case 'game-started':
       return 2400;
+    case 'setup-turn':
+      return 300;
+    case 'number-taken':
+      return 420;
+    case 'number-placed':
+      return 480;
+    case 'gift-taken':
+      return 650;
     case 'turn-started':
       return 400;
     case 'turn-skipped':

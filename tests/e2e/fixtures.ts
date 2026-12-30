@@ -23,12 +23,15 @@ export interface Truth {
 /** A real server with a database of its own, driven from the outside. */
 export class GameServer {
   readonly url: string;
-  private constructor(url: string) {
+  /** It takes orders from the tests. */
+  readonly ours: boolean;
+  private constructor(url: string, ours = true) {
     this.url = url;
+    this.ours = ours;
   }
   static start = async (env: Record<string, string> = {}) => new GameServer((await order<{ url: string }>('/start', { env })).url);
   /** A server that runs somewhere else, such as the live one. Nothing but its pages can be used. */
-  static at = (url: string) => new GameServer(url);
+  static at = (url: string) => new GameServer(url, false);
   stop = () => order('/stop', { url: this.url });
   restart = () => order('/restart', { url: this.url });
   truth = (code: string) => order<Truth>('/truth', { url: this.url, code });
@@ -125,7 +128,8 @@ export class Player {
   private known: string | null = null;
   id = async () => (this.known ??= (await this.me())!.id);
   async code(): Promise<string> {
-    return (await order<{ code: string }>('/room-of', { url: this.server.url, userId: await this.id() })).code;
+    // Asked again each time: whoever loses the session becomes somebody else.
+    return (await order<{ code: string }>('/room-of', { url: this.server.url, userId: (await this.me())!.id })).code;
   }
 
   async openProfile(): Promise<Locator> {
@@ -194,9 +198,16 @@ export class Player {
 
   // ------------------------------------------------------------- the table
 
-  /** Waits until the opening and all animations are over. */
+  private still = () => this.page.waitForFunction(() => document.querySelector('.table:not(.intro)') && !document.querySelector('.spot, .banner, .kitchen, .fx:not(.drag-ghost)'));
+  /** Waits until the opening and all animations are over, and the first turn has begun. */
   async calm(): Promise<void> {
-    await this.page.waitForFunction(() => document.querySelector('.table:not(.intro)') && !document.querySelector('.spot, .banner, .kitchen, .fx:not(.drag-ghost)'));
+    await this.still();
+    const setup = this.page.locator('.modal.setup');
+    if (!(await setup.isVisible())) return;
+    if (this.server.ours) await order('/deal', { url: this.server.url, code: await this.code() });
+    else await this.play(async () => !(await setup.isVisible()));
+    await expect(setup).toHaveCount(0);
+    await this.still();
   }
 
   /** Pictures that should be on the screen and are not. */
@@ -233,6 +244,7 @@ export class Player {
       const memory = window as unknown as { shopped?: string };
       const now = document.querySelector('.total')?.textContent ?? '';
       if (document.querySelector('.finish, .spot')) return null;
+      if (document.querySelector('.modal.setup')) return ready('.setup-open button:not(:disabled)') ?? ready('.setup-pile button:not(:disabled)') ?? ready('.setup-supplier:not(:disabled)');
       if (document.querySelector('.modal.offer')) return ready('.modal.offer .btn-green');
       if (document.querySelector('.modal.seven')) return ready('.modal.seven .pick-item.wanted:not(:disabled)') ?? ready('.modal.seven .pick-item:not(:disabled)');
       if (document.querySelector('.modal.choose')) return ready('.modal.choose .choose-side');

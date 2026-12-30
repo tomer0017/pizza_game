@@ -3,7 +3,7 @@ import { io, type Socket } from 'socket.io-client';
 import { inject } from 'vitest';
 import type { Ruleset } from '@dough/game-config';
 import { BOT_SETTINGS } from '@dough/game-config';
-import { decide, newMemory, type GameAction, type GameEvent, type GameView } from '@dough/game-engine';
+import { decide, newMemory, suggestSetup, type GameAction, type GameEvent, type GameView } from '@dough/game-engine';
 import {
   DEFAULT_SETTINGS,
   type ClientEvents,
@@ -220,8 +220,8 @@ export class Player {
 
 export const settings = (change: Partial<RoomSettings> = {}): RoomSettings => ({ ...DEFAULT_SETTINGS, ...change });
 
-/** People who sit at one table, with the game just started. */
-export async function table(server: TestServer, people: number, change: Partial<RoomSettings> = {}): Promise<Player[]> {
+/** People who sit at one table, with the opening numbers chosen and the first turn about to begin. */
+export async function table(server: TestServer, people: number, change: Partial<RoomSettings> = {}, ready = true): Promise<Player[]> {
   const names = ['דניאל', 'נועה', 'Tom', 'מאיה', 'Lee'];
   const players = await Promise.all(names.slice(0, people).map((name) => Player.guest(server, name)));
   const [host, ...others] = players as [Player, ...Player[]];
@@ -229,7 +229,19 @@ export async function table(server: TestServer, people: number, change: Partial<
   for (const p of others) await p.request('room:join', { code: room.code });
   await host.request('room:start', {});
   await Promise.all(players.map((p) => p.until(() => p.view, 'the first view')));
+  if (ready) await prepareAll(players);
   return players;
+}
+
+/** Everybody chooses their opening numbers and their gift. */
+export async function prepareAll(players: Player[]): Promise<void> {
+  const [first] = players as [Player, ...Player[]];
+  while (first.view!.setup) {
+    const { seq, turn, setup } = first.view!;
+    const now = players.find((p) => p.me.id === turn.player);
+    if (now) await now.request('game:action', { gameId: now.last!.gameId, actionId: randomUUID(), action: suggestSetup(setup!, first.view!.players.find((p) => p.id === turn.player)!.suppliers, () => 0) });
+    await Promise.all(players.map((p) => p.until(() => p.view!.seq > seq, 'the next step of the preparation')));
+  }
 }
 
 export const activeOf = (players: Player[]): Player => players.find((p) => p.view!.turn.player === p.me.id)!;

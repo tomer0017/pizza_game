@@ -1,7 +1,8 @@
 import type { BotLevel, IngredientId, Ruleset } from '@dough/game-config';
 import { legalFor, type Legal } from './legal.ts';
 import { activePlayer, score } from './lookup.ts';
-import type { Choice, Draft, GameState, Phase, PlayerId, PlayerStats, Stock, Suppliers, Trade } from './state.ts';
+import { setupStep } from './setup.ts';
+import type { Choice, Draft, GameState, Phase, PlayerId, PlayerStats, Setup, SetupStep, Stock, Suppliers, Trade } from './state.ts';
 import { cardsLeft, customersLeft, numbersLeft } from './table.ts';
 
 export interface PlayerPublic {
@@ -31,6 +32,8 @@ export interface GameView {
   /** In the order of play. */
   players: PlayerPublic[];
   turn: { player: PlayerId; number: number; round: number; phase: Phase; dice: [number, number] | null };
+  /** The preparation, which everybody can watch. Null as soon as the game itself has begun. */
+  setup: (Setup & { step: SetupStep }) | null;
   central: string | null;
   market: number[];
   bank: { coins: number; stock: Stock; suppliers: Stock; cards: number; numbers: number; customers: number };
@@ -76,6 +79,7 @@ export function viewFor(rules: Ruleset, state: GameState, viewer: PlayerId, opti
       };
     }),
     turn: { player: activePlayer(state).id, number: turn.number, round: turn.round, phase: turn.phase, dice: turn.dice },
+    setup: state.setup ? { ...state.setup, step: setupStep(activePlayer(state).suppliers, state.setup.hand) } : null,
     central: state.customers.central,
     market: state.numbers.market,
     bank: { coins: bank.coins, stock: bank.stock, suppliers: bank.suppliers, cards: cardsLeft(state), numbers: numbersLeft(state), customers: customersLeft(state) },

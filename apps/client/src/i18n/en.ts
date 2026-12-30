@@ -62,7 +62,8 @@ export const en: Dictionary = {
     title: 'How to play',
     lines: [
       'The goal: make 10 customers happy before anybody else. Every customer is worth one point.',
-      'Roll the dice. Every supplier with that number brings ingredients, also on other players’ turns.',
+      'Before the first turn everybody takes one face-up and two hidden numbers, puts them on the base ingredients and gets one ingredient as a gift.',
+      'Roll the dice. Every supplier with that number brings one ingredient, also on other players’ turns.',
       'Rolled a 7? Take one coin or one ingredient.',
       'Got everything for an order? Make the pizza and serve it. The customer pays.',
       'Coins buy suppliers, extra numbers and action cards.',
@@ -75,6 +76,10 @@ export const en: Dictionary = {
     yourTurn: 'Your turn!', skipped: 'Closed for repairs: you miss this turn', turnOf: (name) => `${Your(name)} turn`, roll: 'Roll dice', serve: 'Serve', make: 'Make pizza', endTurn: 'End turn', shop: 'Shop', exchange: 'Bank', trade: 'Trade', cards: 'Cards', central: 'Public order', mine: 'My order', order: 'Order', pays: 'Pays', undo: 'Undo last', clear: 'Start over', next: (what) => `Add ${what.toLowerCase()}`, missing: 'Missing', have: 'Have', ready: 'All set!',
     chooseOrder: 'Choose an order to make a pizza', served: 'Happy customers', hidden: 'Hidden', hand: 'Cards in hand', closed: 'Closed', closedFor: 'Misses the next turn', away: 'Offline', round: (n) => `Round ${n}`, supplierNumbers: 'Supplier numbers', noSupplier: 'No supplier', bank: 'The bank', left: (n) => `${n} left`, seven: 'A 7! What do you take?', oneCoin: 'One coin', leave: 'Leave the game',
     leaveText: 'The computer plays on for you, and you cannot come back to this game.', leaveSolo: 'This game will end.', stay: 'Keep playing', timeLeft: 'Time left', details: (name) => `${name}’s pizzeria`, keepNumber: 'Keep the new number?', keepCustomer: 'Swap for the new customer?', keep: 'Swap', decline: 'Keep the old one', now: 'Now', offered: 'New', waitingFor: (name) => `Waiting for ${name}`,
+  },
+  setup: {
+    chooses: (who) => `${Your(who)} choice`, take: 'Choose one face-up number (or a hidden one)', draw: (n) => (n > 1 ? 'Now choose 2 hidden numbers' : 'And one more hidden number'), place: 'Which ingredient gets this number?', placeTwo: 'Choose a number, then its ingredient', gift: 'Opening gift: choose one ingredient',
+    title: 'Opening numbers', order: 'Order of choosing, by the dice', rolled: (n) => `Rolled: ${n}`, open: 'Face-up numbers', closed: 'Hidden numbers', closedNumber: 'Hidden number', taken: 'Chosen numbers',
   },
   shop: {
     title: 'Shop', suppliers: 'Topping suppliers', numbers: 'Extra number', card: 'Action card', price: 'Price', buy: 'Buy', pickNumber: 'Choose a number', chance: (n) => `${n} of 36 rolls`, supplierText: (what) => `Brings ${what.toLowerCase()} every time its number is rolled.`, numberText: 'Another number on a supplier you have: more rolls bring ingredients.', cardText: 'A hidden card: deliveries, swaps, a raccoon and more surprises.',
@@ -93,6 +98,6 @@ export const en: Dictionary = {
     offered: (who, whom) => `${You(who)}: a trade offer for ${you(whom)}`, countered: (who) => `${You(who)}: a counter-offer`, agreed: (who, whom) => `${You(who)} and ${you(whom)} made a deal!`, refused: (who) => `${You(who)}: no, thanks`, cancelled: 'The offer was withdrawn', baking: (who) => `${You(who)}: making a pizza`, served: (who, n) => `${You(who)}: pizza served for ${n} coins!`, played: (who, card) => `${You(who)}: ${card}`,
     stolen: (who, what, whom) => `${You(who)}: took ${what.toLowerCase()} from ${you(whom)}`, expired: (what, whom) => `${Your(whom)} ${what.toLowerCase()} went off`, gained: (who, what) => `${You(who)}: a delivery of ${what.toLowerCase()}`, swapped: (who, whom) => `${You(who)} and ${you(whom)} swapped`, closed: (whom) => `${Your(whom)} pizzeria is closed for one turn`, happy: (who) => `One more happy customer for ${you(who)}`,
     supplier: (who, what, whom) => `The ${what.toLowerCase()} supplier moved from ${you(whom)} to ${you(who)}`, hidden: (who, whom) => `A hidden card moved from ${you(whom)} to ${you(who)}`, timeUp: (who) => `${You(who)}: out of time`, skipped: (who) => `${You(who)}: closed for one turn`, kept: (who) => `${You(who)}: kept the new one`, declined: (who) => `${You(who)}: kept the old one`,
-    left: (who) => `The computer now plays for ${who}`, arrived: 'A new customer has arrived', began: 'The game begins!',
+    left: (who) => `The computer now plays for ${who}`, arrived: 'A new customer has arrived', began: 'The game begins!', numberTaken: (who, n) => `${who}: number ${n}`,
   },
 };

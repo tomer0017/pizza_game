@@ -19,6 +19,8 @@ export interface LegalCard {
 /** Everything a player may do at this moment. The client shows this and holds no rules of its own. */
 export interface Legal {
   yourTurn: boolean;
+  /** Something to choose before the first turn; `setup` of the view says what. */
+  setup: boolean;
   roll: boolean;
   seven: boolean;
   choose: boolean;
@@ -56,6 +58,7 @@ export function legalFor(rules: Ruleset, state: GameState, id: PlayerId): Legal 
   const { ingredients } = lookup(rules);
   return {
     yourTurn,
+    setup: yourTurn && turn.phase === 'setup',
     roll: yourTurn && turn.phase === 'roll',
     seven: yourTurn && turn.phase === 'seven',
     choose: yourTurn && turn.phase === 'choice',

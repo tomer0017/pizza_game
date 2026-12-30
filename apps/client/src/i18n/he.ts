@@ -83,7 +83,8 @@ export const he = {
     title: 'איך משחקים',
     lines: [
       'המטרה: לשמח 10 לקוחות לפני כולם. כל לקוח שווה נקודה אחת.',
-      'מטילים קוביות. כל ספק עם המספר שיצא מביא מצרכים, גם בתורות של אחרים.',
+      'לפני התור הראשון כל אחד בוחר מספר גלוי אחד ושני מספרים סגורים, מצמיד אותם למצרכי הבסיס ומקבל מצרך אחד במתנה.',
+      'מטילים קוביות. כל ספק עם המספר שיצא מביא מצרך אחד, גם בתורות של אחרים.',
       'יצא 7? בוחרים מטבע אחד או מצרך אחד.',
       'יש כל המצרכים להזמנה? מכינים פיצה ומגישים. הלקוח משלם.',
       'במטבעות קונים ספקים, מספרים נוספים וקלפי פעולה.',
@@ -97,6 +98,10 @@ export const he = {
     undo: 'ביטול האחרון', clear: 'התחלה מחדש', next: (what: string) => `הוסף ${what}`, missing: 'חסר', have: 'יש', ready: 'הכול מוכן!', chooseOrder: 'בחרו הזמנה כדי להכין פיצה', served: 'לקוחות מרוצים', hidden: 'מוסתר', hand: 'קלפים ביד', closed: 'סגור', closedFor: 'מדלג על התור הבא', away: 'מנותק', round: (n: number) => `סבב ${n}`,
     supplierNumbers: 'מספרי ספק', noSupplier: 'בלי ספק', bank: 'הקופה', left: (n: number) => `נשארו ${n}`, seven: 'יצא 7! מה לקחת?', oneCoin: 'מטבע אחד', leave: 'יציאה מהמשחק', leaveText: 'המחשב ימשיך במקומך, ולא יהיה אפשר לחזור למשחק הזה.', leaveSolo: 'המשחק הזה יסתיים.', stay: 'ממשיכים לשחק', timeLeft: 'זמן שנותר', details: (name: string) => `הפיצרייה של ${name}`,
     keepNumber: 'להשאיר את המספר החדש?', keepCustomer: 'להחליף ללקוח החדש?', keep: 'להחליף', decline: 'להשאיר את הקיים', now: 'עכשיו', offered: 'חדש', waitingFor: (name: string) => `ממתינים ל${name}`,
+  },
+  setup: {
+    chooses: (who: string) => `${who}: בוחרים מספרים`, take: 'בחרו מספר גלוי אחד (או מספר סגור)', draw: (n: number): string => (n > 1 ? 'עכשיו בחרו 2 מספרים סגורים' : 'ועוד מספר סגור אחד'), place: 'לאיזה מצרך להצמיד את המספר?', placeTwo: 'בחרו מספר, ואז מצרך להצמיד אליו', gift: 'מתנת פתיחה: בחרו מצרך אחד',
+    title: 'מספרי הפתיחה', order: 'סדר הבחירה לפי הקוביות', rolled: (n: string) => `יצא בקוביות: ${n}`, open: 'מספרים גלויים', closed: 'מספרים סגורים', closedNumber: 'מספר סגור', taken: 'המספרים שנבחרו',
   },
   shop: {
     title: 'החנות', suppliers: 'ספקי תוספות', numbers: 'מספר נוסף', card: 'קלף פעולה', price: 'מחיר', buy: 'קנייה', pickNumber: 'בחירת מספר', chance: (n: number) => `${n} מתוך 36 הטלות`, supplierText: (what: string) => `הספק מביא ${what} בכל פעם שהמספר יוצא.`, numberText: 'עוד מספר אצל ספק קיים: יותר הטלות מביאות מצרכים.',
@@ -117,7 +122,7 @@ export const he = {
     exchanged: (who: string, n: number, give: string, get: string) => `${who}: ${n} ${give} תמורת ${get}`, offered: (who: string, whom: string) => `${who}: הצעת עסקה ${to(whom)}`, countered: (who: string) => `${who}: הצעה נגדית`, agreed: (who: string, whom: string) => `${who} ו${whom}: יש עסקה!`, refused: (who: string) => `${who}: לא תודה`, cancelled: 'ההצעה בוטלה', baking: (who: string) => `${who}: פיצה בהכנה`,
     served: (who: string, n: number) => `${who}: הפיצה הוגשה! ${n} מטבעות`, played: (who: string, card: string) => `${who}: ${card}`, stolen: (who: string, what: string, whom: string) => `${who}: לקיחת ${what} ${from(whom)}`, expired: (what: string, whom: string) => `פג תוקף ${at(whom)}: ${what}`, gained: (who: string, what: string) => `${who}: משלוח של ${what}`, swapped: (who: string, whom: string) => `${who} ו${whom}: החלפה`,
     closed: (whom: string) => `הפיצרייה ${of(whom)} נסגרה לתור אחד`, happy: (who: string) => `עוד לקוח מרוצה ${at(who)}`, supplier: (who: string, what: string, whom: string) => `ספק ${what} עבר ${from(whom)} ${toward(who)}`, hidden: (who: string, whom: string) => `קלף סמוי עבר ${from(whom)} ${toward(who)}`, timeUp: (who: string) => `נגמר הזמן ${of(who)}`, skipped: (who: string) => `${who}: סגור לתור אחד`,
-    kept: (who: string) => `${who}: החדש נשאר`, declined: (who: string) => `${who}: הקיים נשאר`, left: (who: string) => `המחשב משחק מעכשיו במקום ${who}`, arrived: 'לקוח חדש הגיע', began: 'המשחק מתחיל!',
+    kept: (who: string) => `${who}: החדש נשאר`, declined: (who: string) => `${who}: הקיים נשאר`, left: (who: string) => `המחשב משחק מעכשיו במקום ${who}`, arrived: 'לקוח חדש הגיע', began: 'המשחק מתחיל!', numberTaken: (who: string, n: number) => `${who}: המספר ${n}`,
   },
 };
 

@@ -7,6 +7,7 @@ import { activePlayer, amount, cardOf, change, customerOf, entries, exchangeRate
 import type { GameState, OrderTarget, PlayerId, PlayerState, Stock, Trade } from './state.ts';
 import { announce, cardsLeft, checkVictory, drawCard, drawCustomer, finish, payFromBank, payToBank, refreshMarket, returnToBank, takeFromBank, takeFromMarket, type Table } from './table.ts';
 import { randomInt } from './rng.ts';
+import { isSetupAction, prepareForThem, prepareTable } from './setup.ts';
 
 export type ApplyResult = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; error: RuleErrorCode };
 
@@ -40,6 +41,11 @@ type OwnTurnAction = Exclude<GameAction, { type: 'answer' | 'counter' }>;
 
 function act(t: Table, me: PlayerState, action: OwnTurnAction): void {
   const { turn } = t.state;
+  if (isSetupAction(action)) {
+    if (turn.phase !== 'setup') refuse('nothing-to-choose');
+    return prepareTable(t, me, action);
+  }
+  if (turn.phase === 'setup') refuse('choose-first');
   if (action.type === 'roll') {
     if (turn.phase !== 'roll') refuse('already-rolled');
     return roll(t, me);
@@ -478,6 +484,11 @@ export function timeUp(rules: Ruleset, state: GameState): ApplyResult {
   const t: Table = { rules, state: next, events: [] };
   const me = activePlayer(next);
   announce(t, { type: 'time-up', player: me.id });
+  if (next.turn.phase === 'setup') {
+    prepareForThem(t);
+    next.seq += 1;
+    return { ok: true, state: next, events: t.events };
+  }
   if (next.turn.phase === 'roll') roll(t, me);
   if (next.turn.phase === 'seven') takeSeven(t, me, defaultSeven(t, me));
   if (next.turn.phase === 'choice') choose(t, me, false);

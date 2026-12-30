@@ -816,3 +816,144 @@
     transform: translate3d(calc(30 * var(--m)), 112vh, 0) rotate(720deg);
   }
 }
+
+/* ---------------------------------------------------------------- the numbers before the first turn */
+
+.setup .modal-body {
+  display: grid;
+  /* A name and three throws, for those who had to throw again twice. */
+  grid-template-columns: calc(180 * var(--m)) minmax(0, 1fr);
+  gap: calc(12 * var(--m));
+}
+.setup-order {
+  display: flex;
+  flex-direction: column;
+  gap: calc(5 * var(--m));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.setup-order li {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--m));
+  height: calc(40 * var(--m));
+  padding-inline: calc(4 * var(--m)) calc(9 * var(--m));
+  border-radius: calc(12 * var(--m));
+  background: rgb(255 255 255 / 0.55);
+  box-shadow: inset 0 0 0 calc(1.5 * var(--m)) #e4c894;
+  font-size: calc(13.5 * var(--m));
+  font-weight: 700;
+}
+.setup-order li.now {
+  background: #e2f3d8;
+  box-shadow: inset 0 0 0 calc(3 * var(--m)) #2f7d4f;
+}
+.setup-order .face {
+  height: calc(34 * var(--m));
+}
+.setup-order span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.setup-order .icon {
+  width: calc(14 * var(--m));
+  height: calc(14 * var(--m));
+  color: #2f7d4f;
+}
+.setup-order b {
+  font-size: calc(15 * var(--m));
+  font-weight: 900;
+}
+.setup-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(8 * var(--m));
+}
+.setup-say {
+  --s: var(--m);
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--m));
+  min-height: calc(22 * var(--m));
+  margin: 0;
+  font-size: calc(16 * var(--m));
+  font-weight: 800;
+}
+.setup-row {
+  display: flex;
+  justify-content: center;
+  gap: calc(8 * var(--m));
+}
+.setup button {
+  transition: opacity 160ms;
+}
+.setup-row button:disabled,
+.setup-supplier:disabled {
+  opacity: 0.62;
+}
+.setup .token {
+  width: calc(46 * var(--m));
+  height: calc(46 * var(--m));
+}
+.setup .token b {
+  font-size: calc(20 * var(--m));
+}
+.setup .token.gone,
+.setup .token.empty {
+  background: rgb(120 80 30 / 0.1);
+  box-shadow: inset 0 0 0 calc(2 * var(--m)) rgb(120 80 30 / 0.28);
+}
+.setup .token.down {
+  background: radial-gradient(circle at 50% 30%, #3f9460, #1d5a38);
+  color: #fff3d6;
+  font-size: calc(20 * var(--m));
+  font-weight: 900;
+}
+.setup-row.live .token,
+.setup-supplier.live {
+  box-shadow:
+    inset 0 0 0 calc(2.5 * var(--m)) #2f7d4f,
+    0 0 0 calc(2.5 * var(--m)) var(--gold),
+    0 calc(3 * var(--m)) calc(7 * var(--m)) rgb(60 30 8 / 0.4);
+}
+.setup-row.live .token.gone {
+  box-shadow: inset 0 0 0 calc(2 * var(--m)) rgb(120 80 30 / 0.28);
+}
+.setup-place {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--m));
+}
+.setup-hand {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(8 * var(--m));
+  width: calc(108 * var(--m));
+}
+.setup-supplier {
+  display: grid;
+  grid-template: auto auto / auto auto;
+  align-items: center;
+  justify-items: center;
+  column-gap: calc(7 * var(--m));
+  width: calc(122 * var(--m));
+  height: calc(72 * var(--m));
+  padding: calc(5 * var(--m)) calc(8 * var(--m));
+  border-radius: calc(14 * var(--m));
+  background: linear-gradient(#fffdf7, #fdf0d4);
+  box-shadow: inset 0 0 0 calc(1.5 * var(--m)) #dcbd8b;
+  font-size: calc(13.5 * var(--m));
+  font-weight: 750;
+}
+.setup-supplier img {
+  height: calc(38 * var(--m));
+}
+.setup-supplier .token {
+  grid-area: 1 / 2 / 3 / 3;
+}

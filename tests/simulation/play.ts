@@ -40,7 +40,7 @@ export function playGame(spec: GameSpec): GameReport {
   const memories = new Map(state.players.map((p) => [p.id, newMemory()]));
   const kinds: Record<string, number> = {};
   const problems: string[] = [];
-  const start = state.players.map((p) => Object.values(p.suppliers).flat().reduce((sum, n) => sum + waysOf(n), 0));
+  let start: number[] = [];
   let actions = 0;
   let firstServeRound = 0;
   let shortages = 0;
@@ -62,6 +62,7 @@ export function playGame(spec: GameSpec): GameReport {
     const events = performAction(rules, state, actor.id, action);
     if (state.seq !== seq + 1) problems.push('the sequence number did not go up by one');
     for (const e of events) {
+      if (e.type === 'turn-started' && e.turn === 1) start = state.players.map((p) => Object.values(p.suppliers).flat().reduce((sum, n) => sum + waysOf(n), 0));
       if (e.type === 'suppliers-paid' && e.short.length) shortages++;
       if (e.type === 'pizza-served' && !firstServeRound) firstServeRound = state.turn.round;
       if (e.type === 'card-played') kinds[`card:${e.kind}`] = (kinds[`card:${e.kind}`] ?? 0) + 1;

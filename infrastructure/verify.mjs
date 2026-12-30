@@ -135,6 +135,20 @@ try {
   check('a second player joins with the code', joined.ok, JSON.stringify(joined));
   check('the game starts', (await a.ask('room:start', {})).ok);
   await Promise.all([a.until(() => a.view, 'the table'), b.until(() => b.view, 'the table')]);
+  // Everybody chooses their opening numbers and a gift. Releases before 1.1.0 begin with the first turn.
+  const prepares = Boolean(a.view.setup);
+  while (a.view.setup) {
+    const { seq, turn, setup } = a.view;
+    const now = turn.player === a.id ? a : b;
+    const { suppliers } = a.view.players.find((p) => p.id === turn.player);
+    const free = ['dough', 'sauce', 'cheese'].find((id) => !suppliers[id].length);
+    const action = { take: { type: 'take-number', slot: 0 }, draw: { type: 'take-number', slot: null }, place: { type: 'place-number', number: setup.hand[0], ingredient: free }, gift: { type: 'take-gift', ingredient: 'dough' } }[setup.step];
+    if (setup.step === 'take') action.slot = setup.open.findIndex((n) => n !== null);
+    const reply = await now.act(action);
+    if (!reply.ok) throw new Error(`${action.type}: ${reply.error}`);
+    await Promise.all([a, b].map((p) => p.until(() => p.view.seq > seq, 'the next step of the preparation')));
+  }
+  if (prepares) check('both begin with three numbers and one ingredient', a.view.players.every((p) => Object.values(p.suppliers).flat().length === 3 && Object.values(p.stock).reduce((x, n) => x + n, 0) === 1));
   const first = a.view.turn.player === a.id ? a : b;
   const other = first === a ? b : a;
   check('nobody plays out of turn', !(await other.act({ type: 'roll' })).ok);

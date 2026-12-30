@@ -15,6 +15,7 @@ import { Me } from './Me.tsx';
 import { Bank } from './panels/Bank.tsx';
 import { Hand } from './panels/Hand.tsx';
 import { Shop } from './panels/Shop.tsx';
+import { Setup } from './panels/Setup.tsx';
 import { Choice, Menu, Orders, Rival, Seven } from './panels/Small.tsx';
 import { Trade } from './panels/Trade.tsx';
 import { inBox } from './parts.tsx';
@@ -90,8 +91,11 @@ function Caption({ box }: { box: Scaled }) {
 function Panels() {
   const panel = useTable((s) => s.panel);
   const view = useTable((s) => s.view)!;
-  const { legal, trade } = view;
+  const intro = useTable((s) => s.intro);
+  const { legal, trade, setup } = view;
   if (view.status !== 'playing') return panel?.kind === 'menu' ? <Menu /> : null;
+  // Everybody watches the preparation. Only the menu can lie in front of it.
+  if (setup) return panel?.kind === 'menu' ? <Menu /> : intro ? null : <Setup setup={setup} />;
   const own = panel?.kind === 'trade' ? panel : null;
   // The form and the wait for an answer are one window, so what was chosen is still there after a refusal.
   if (trade && (legal.trade.answer || (own && trade.from === view.you))) return <Trade key={own ? 'mine' : trade.id} partner={own?.with} />;
@@ -124,7 +128,7 @@ function useKeyboard(): void {
       const { panel, view } = useTable.getState();
       if (panel || !view || useNav.getState().sheet || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       // A question that must be answered first has the keyboard for itself.
-      if (view.legal.seven || view.legal.choose || view.legal.trade.answer) return;
+      if (view.setup || view.legal.seven || view.legal.choose || view.legal.trade.answer) return;
       const on = document.activeElement;
       if (on && on !== document.body && on.matches('button, input') && (e.key === ' ' || e.key === 'Enter')) return;
       const main = view.legal.yourTurn && view.turn.phase === 'main';

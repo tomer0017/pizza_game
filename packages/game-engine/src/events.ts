@@ -14,6 +14,10 @@ export interface Grant {
  */
 export type GameEvent =
   | { type: 'game-started'; order: PlayerId[] }
+  | { type: 'setup-turn'; player: PlayerId }
+  | { type: 'number-taken'; player: PlayerId; number: number; slot: number | null }
+  | { type: 'number-placed'; player: PlayerId; number: number; ingredient: IngredientId }
+  | { type: 'gift-taken'; player: PlayerId; ingredient: IngredientId; amount: number }
   | { type: 'turn-started'; player: PlayerId; turn: number; round: number }
   | { type: 'turn-skipped'; player: PlayerId }
   | { type: 'dice-rolled'; player: PlayerId; dice: [number, number]; total: number }

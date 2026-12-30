@@ -15,7 +15,7 @@ const same = (a: (string | number)[], b: (string | number)[]): boolean => {
 export function brokenInvariants(rules: Ruleset, state: GameState): string[] {
   const broken: string[] = [];
   const check = (ok: boolean, text: string) => void (ok || broken.push(text));
-  const { players, bank, numbers, customers, actions, turn, choice, draft, trade } = state;
+  const { players, bank, numbers, customers, actions, turn, choice, draft, trade, setup } = state;
 
   for (const { id, supply } of rules.ingredients) {
     const total = amount(bank.stock, id) + players.reduce((sum, p) => sum + amount(p.stock, id), 0);
@@ -32,7 +32,7 @@ export function brokenInvariants(rules: Ruleset, state: GameState): string[] {
   check(bank.coins >= 0 && players.every((p) => p.coins >= 0), 'negative coins');
 
   const heldNumbers = players.flatMap((p) => Object.values(p.suppliers).flat());
-  check(same([...numbers.deck, ...numbers.market, ...numbers.discard, ...heldNumbers, ...(choice?.kind === 'number' ? [choice.offered] : [])], rules.numbers), 'number cards were lost or copied');
+  check(same([...numbers.deck, ...numbers.market, ...numbers.discard, ...heldNumbers, ...(setup ? [...setup.open.filter((n) => n !== null), ...setup.hand] : []), ...(choice?.kind === 'number' ? [choice.offered] : [])], rules.numbers), 'number cards were lost or copied');
   const people = [...customers.deck, ...customers.discard, ...players.flatMap((p) => [...p.served, ...(p.order ? [p.order] : [])])];
   if (customers.central) people.push(customers.central);
   if (choice?.kind === 'customer') people.push(choice.offered);
@@ -43,6 +43,7 @@ export function brokenInvariants(rules: Ruleset, state: GameState): string[] {
   check(players.every((p) => Object.values(p.suppliers).every((n) => n.length <= rules.turn.numbersPerSupplier)), 'a supplier has too many numbers');
   check(turn.personalServed <= rules.turn.personalServesPerTurn && turn.centralServed <= rules.turn.centralServesPerTurn, 'too many customers in one turn');
   check((turn.phase === 'choice') === (choice !== null) || state.status === 'finished', 'a choice without a card or a card without a choice');
+  check((turn.phase === 'setup') === Boolean(setup), 'a preparation that does not end or never began');
   if (draft) {
     const recipe = recipeOf(customerOf(rules, draft.customer));
     const cook = players[turn.player]!;

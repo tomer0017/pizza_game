@@ -1,10 +1,10 @@
 import type { TurnRules } from './types.ts';
 
-/** What a player may do in a turn. Only the ten customers are verified; the rest waits in docs/RULES_PENDING.md. */
+/** What a player may do in a turn. What is not marked as verified waits in docs/RULES_PENDING.md. */
 export const TURN_RULES: TurnRules = {
   customersToWin: 10, // verified
-  yieldBase: 2,
-  yieldTopping: 1,
+  yieldBase: 1, // verified
+  yieldTopping: 1, // verified
   personalServesPerTurn: 1,
   centralServesPerTurn: 1,
   centralNeedsServed: 0,
@@ -24,7 +24,8 @@ export const TURN_RULES: TurnRules = {
   stealAmount: 1,
   stealSupplierTakesNumbers: true,
   baseSuppliersProtected: true,
-  startingNumbers: 'balanced',
+  openNumbersExtra: 3, // verified
+  startingGift: 1, // verified
   sevenDefault: 'ingredient',
   maxRounds: 200,
 };

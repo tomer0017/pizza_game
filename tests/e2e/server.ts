@@ -6,7 +6,7 @@ import { startServer, type RunningServer } from '../../apps/server/src/server.ts
 import { createDatabase, freePort, startDatabase } from '../support/database.ts';
 import { fakeGoogle } from '../support/google.ts';
 import { fakeMail } from '../support/mail.ts';
-import { prepare, type Wish } from './prepare.ts';
+import { deal, prepare, type Wish } from './prepare.ts';
 
 /**
  * Runs real servers for the browser tests, each with a database of its own and with the built client. The tests give
@@ -65,6 +65,7 @@ const orders: Record<string, (body: Order) => Promise<unknown> | unknown> = {
     await start(url, env, database);
   },
   '/prepare': ({ url, code, userId, wish }) => prepare(servers.get(url)!.server.services.rooms, code, userId, wish).turn,
+  '/deal': ({ url, code }) => deal(servers.get(url)!.server.services.rooms, code),
   '/room-of': ({ url, userId }) => ({ code: servers.get(url)!.server.services.rooms.roomOf(userId)?.code ?? null }),
   '/truth': ({ url, code }) => truth(servers.get(url)!, code),
   '/sql': async ({ url, sql, values }) => (await servers.get(url)!.server.services.db.query(sql, values)).rows,

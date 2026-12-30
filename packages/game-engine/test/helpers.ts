@@ -1,7 +1,7 @@
 import { rulesetFor, type ActionKind, type Edition, type IngredientId, type Ruleset } from '@dough/game-config';
 import { expect } from 'vitest';
 import {
-  activePlayer, applyAction, brokenInvariants, change, createGame, customerOf, randomInt, recipeOf, seedRng,
+  activePlayer, applyAction, brokenInvariants, change, createGame, customerOf, dealOut, randomInt, recipeOf, seedRng,
   type GameAction, type GameEvent, type GameState, type PlayerId, type PlayerState, type RngState, type RuleErrorCode, type Stock,
 } from '../src/index.ts';
 
@@ -11,11 +11,12 @@ export class TestTable {
   state: GameState;
   events: GameEvent[] = [];
 
+  /** The preparation is over, and nobody took a gift, so that every shelf starts empty. */
   constructor(players = 3, edition: Edition = 'classic', seed = 'test', rules?: Partial<Ruleset['turn']>) {
     this.rules = structuredClone(rulesetFor(edition));
-    Object.assign(this.rules.turn, rules);
+    Object.assign(this.rules.turn, { startingGift: 0 }, rules);
     const seats = Array.from({ length: players }, (_, i) => ({ id: `p${i}`, name: `Player ${i}`, avatar: 'chef', bot: null }));
-    ({ state: this.state, events: this.events } = createGame(this.rules, seats, seed));
+    ({ state: this.state, events: this.events } = dealOut(this.rules, createGame(this.rules, seats, seed).state));
   }
 
   get me(): PlayerState {

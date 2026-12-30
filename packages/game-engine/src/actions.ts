@@ -16,6 +16,10 @@ export interface CardPicks {
 }
 
 export type GameAction =
+  /** The place of a face-up number, or null for one from the face-down pile. */
+  | { type: 'take-number'; slot: number | null }
+  | { type: 'place-number'; number: number; ingredient: IngredientId }
+  | { type: 'take-gift'; ingredient: IngredientId }
   | { type: 'roll' }
   | { type: 'seven'; take: 'coins' | IngredientId }
   | { type: 'buy-supplier'; ingredient: IngredientId; slot: number }
